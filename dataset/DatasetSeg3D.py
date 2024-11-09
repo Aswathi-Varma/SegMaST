@@ -1,0 +1,66 @@
+import os
+import torch
+import numpy as np
+from monai.data import Dataset
+from dataset.dataset_utils_3D import retrieve_data_dir_paths_3D, Mode, Phase
+
+# Define the MONAI-compatible dataset class
+class DatasetSeg(Dataset):
+    def __init__(self, data_dir, datalist, phase=Phase.TRAIN, transforms=None, preprocess=False, dim=3, view=None):
+        self.transforms = transforms
+        self.preprocess = preprocess
+        self.mode = Mode.LONGITUDINAL
+        self.modalities = ['FLAIR', 'T2']
+        self.return_mask = True
+        self.use_z_score = True
+        self.dim = dim
+
+        self.data_dir_paths = retrieve_data_dir_paths_3D(data_dir, datalist, phase, self.preprocess, self.mode, view)
+
+    def __len__(self):
+        return len(self.data_dir_paths)
+
+    def _normalize_data(self, volume):
+        if self.use_z_score:
+            return (volume - volume.mean()) / (volume.std() + 1e-5)
+        max_val, min_val = volume.max(), volume.min()
+        volume = (volume - min_val) / (max_val - min_val)
+        return 2 * volume - 1
+
+    def __getitem__(self, idx):
+        x, labels = [], []
+        
+        if self.mode == Mode.STATIC:
+                # Load static 3D image and label
+                img_path = os.path.join(self.data_dir_paths[idx], 'img.npy')
+                lbl_path = os.path.join(self.data_dir_paths[idx], 'label.npy')
+                x = torch.as_tensor(np.load(img_path))
+                label = torch.as_tensor(np.load(lbl_path), dtype=torch.int32)
+
+        elif self.mode == Mode.LONGITUDINAL:
+                # Load longitudinal 3D images and labels across timepoints
+                for tp_path in self.data_dir_paths[idx]:
+                    img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
+                    lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64).unsqueeze(0)
+                    x.append(img)
+                    labels.append(lbl)
+
+                # Concatenate x and labels along 1st dimension
+                x = torch.cat(x, dim=0)
+                label = labels[-1]
+
+        else:
+                raise ValueError("Invalid mode")
+
+        # Apply optional transformations
+        if self.transforms is not None:
+            transformed = self.transforms({"image": x, "label": label})
+            x, label = transformed["image"], transformed["label"]
+
+        # Normalize data and return
+        x = self._normalize_data(x.clone())
+        return x, label
+
+
+
+
