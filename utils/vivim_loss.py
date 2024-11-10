@@ -75,6 +75,32 @@ class StructureLoss(nn.Module):
         # Return the combined loss
         return (wbce + dice).mean()
 
+class StructureLoss3D(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(StructureLoss3D, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, pred, mask):
+        # Apply average pooling in 3D and compute the weight map
+        weit = 1 + 5 * torch.abs(F.avg_pool3d(mask, kernel_size=31, stride=1, padding=15) - mask)
+        
+        # Binary cross-entropy with logits, weighted by weit
+        wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+        wbce = (weit * wbce).sum(dim=(2, 3, 4)) / weit.sum(dim=(2, 3, 4))
+
+        # Sigmoid activation to get predicted probabilities
+        pred = torch.sigmoid(pred)
+        
+        # Compute intersection and union for IoU calculation in 3D
+        inter = ((pred * mask) * weit).sum(dim=(2, 3, 4))
+        union = ((pred + mask) * weit).sum(dim=(2, 3, 4))
+        
+        # Calculate weighted Dice coefficient
+        dice = 1 - (2 * inter + self.epsilon) / (union + inter + self.epsilon)
+
+        # Return the combined loss
+        return (wbce + dice).mean()
+
 def mask_iou(pred, target, averaged=True):
     """
     param: pred of size [N x H x W]

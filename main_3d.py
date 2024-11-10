@@ -21,7 +21,7 @@ from torchmetrics.classification import BinaryAccuracy, BinaryPrecision, BinaryR
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
 import utils.lr_sched as lr_sched
-from utils.vivim_loss import StructureLoss
+from utils.vivim_loss import StructureLoss3D
 from utils.metrics import LesionF1ScoreCalculator, VolumetricDifference
 
 def get_args_parser():
@@ -40,7 +40,7 @@ def get_args_parser():
                         help='Number of channels in the input')
     parser.add_argument('--out_channels', default=1, type=int,
                         help='Number of channels in the output')
-    parser.add_argument('--batch_size', default=32, type=int,
+    parser.add_argument('--batch_size', default=4, type=int,
                         help='Batch size for training')
     parser.add_argument('--lr', type=float, default=1e-4, metavar='LR',
                         help='learning rate (absolute lr)')
@@ -48,7 +48,7 @@ def get_args_parser():
                         help='enable lr decay')
     parser.add_argument('--min_lr', type=float, default=0, metavar='LR',  # earlier 0
                         help='lower lr bound for cyclic schedulers that hit 0')
-    parser.add_argument('--epochs', default=2, type=int,
+    parser.add_argument('--epochs', default=100, type=int,
                         help='Number of epochs to train')
     parser.add_argument('--warmup_epochs', default=40, type=int,
                         help='Number of warmup epochs')
@@ -116,7 +116,7 @@ def get_network(args):
         spatial_dims=3,
         in_channels=args.in_channels,
         out_channels=args.out_channels,
-        channels=(16, 32, 64, 256, 512),
+        channels=(32, 64, 128, 256, 1024),
         strides=(2, 2, 2, 2),
         num_res_units=2,
     )
@@ -209,7 +209,7 @@ def evaluate(data_loader, model, device):
     accuracy_metric = BinaryAccuracy().to(device)
     
     # Loss criterion using your custom StructureLoss
-    criterion = StructureLoss().to(device)
+    criterion = StructureLoss3D().to(device)
 
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = 'Test:'
@@ -263,64 +263,80 @@ def evaluate(data_loader, model, device):
 # Evaluate the model on the test set
 @torch.no_grad()
 def evaluate_test(data_loader, model, device):
-    """
-    Evaluate the model on the test set and calculate metrics (Dice, Lesion F1 Score, Volumetric Difference).
-    """
+    metrics = []
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = 'Test:'
     
-    # Define metric functions
-    metric_fns = [
-        Dice(ignore_index=0).to(device), 
-        LesionF1ScoreCalculator(batchwise=False).to(device), 
-        VolumetricDifference(batchwise=False).to(device)
-    ]
-    
-    fold_metrics = []
+    metric_fns = [Dice(ignore_index=0).to(device), LesionF1ScoreCalculator(batchwise=False).to(device), VolumetricDifference(batchwise=False).to(device)]
 
-    # Switch to evaluation mode
+    total_metrics = torch.zeros(len(metric_fns)).to(device)
+    all_patient_metrics = []  # To store metrics for each patient
+
+    # switch to evaluation mode
     model.eval()
-    outGT = torch.IntTensor().to(device)
-    outPRED = torch.IntTensor().to(device)
 
-    for batch in metric_logger.log_every(data_loader, 10, header):
-        data, target = batch
-        data, target = data.to(device), target.to(device)
-        
-        # Model output
-        with torch.cuda.amp.autocast():
-            output = model(data)
+    with torch.no_grad():
+        n_samples = 0
 
-        # Convert output to binary predictions
-        output = torch.sigmoid(output)
-        output = (output > 0.5).int()
-        target = target.int()
+        for batch in metric_logger.log_every(data_loader, 10, header):
+            data, target = batch
+            data, target = data.to(device), target.to(device)
 
-        # Accumulate predictions and targets
-        outPRED = torch.cat((outPRED, output), 0)
-        outGT = torch.cat((outGT, target), 0)
+            # Forward pass with 3D volume directly
+            output = model(data)  # data should now be a full 3D volume
 
-    # Calculate and log metrics
-    for i, metric_fn in enumerate(metric_fns):
-        metric_value = metric_fn(outPRED, outGT)
-        fold_metrics.append(metric_value.item())
+            # Output to probability and thresholding
+            output = torch.sigmoid(output)
+            output = (output > 0.5).int()
+            target = target.int()
 
-    # Return a dictionary of averaged metrics
-    return fold_metrics
+            # Evaluate 3D volume for the patient
+            path = os.path.join(args.output_dir, 'test')
+            os.makedirs(path, exist_ok=True)
+            evaluate_3D(output, target, metric_fns, path, n_samples + 1, total_metrics, device)
 
-def get_avg_seg_volume(output_dict, data_shape):
-    axis_volumes = torch.zeros([3, *data_shape])
-    for i in range(len(output_dict)):
-        axis_volume = torch.squeeze(output_dict[i])
-        if i == 1:
-            rotated_axis_volume = axis_volume.permute(1, 0, 2)
-        elif i == 2:
-            rotated_axis_volume = axis_volume.permute(1, 2, 0)
-        else:
-            rotated_axis_volume = axis_volume
-        axis_volumes[i] = rotated_axis_volume
+            # Store metrics for each patient
+            patient_metrics = torch.tensor([metric(output, target) for metric in metric_fns]).to(device)
+            all_patient_metrics.append(patient_metrics.clone())
+            print('---------------------------------')
+            print(f'Patient {n_samples + 1}:')
+            for i, met in enumerate(metric_fns):
+                print(f'      {met}: {patient_metrics[i].item()}')
+            
+            n_samples += 1
 
-    return torch.unsqueeze(axis_volumes.mean(dim=0), dim=0)
+    # Log overall metrics averaged across all patients
+    print('================================')
+    print('Averaged over all patients:')
+    for i, met in enumerate(metric_fns):
+        mean_metric = total_metrics[i].item() / n_samples
+        patient_metrics_np = np.array([metric[i].item() for metric in all_patient_metrics])
+        std_metric = np.std(patient_metrics_np)
+        print(f'      {met}: {mean_metric:.4f} ± {std_metric:.4f}')
+        metrics.append(mean_metric)
+
+    return metrics
+
+@torch.no_grad()
+def evaluate_3D(output, target, metric_fns, path, patient, total_metrics, device):
+    prefix = f'patient_{int(patient)}'
+    seg_volume = torch.squeeze(output).int().cpu().detach().numpy()
+    seg_volume = seg_volume[21:-21, 3:-3, 21:-21]  # Remove padding
+    nibabel.save(nibabel.Nifti1Image(seg_volume, np.eye(4)), os.path.join(path, f'{prefix}_seg.nii'))
+
+    target_volume = torch.squeeze(target).int().cpu().detach().numpy()
+    target_volume = target_volume[21:-21, 3:-3, 21:-21]  # Remove padding
+    nibabel.save(nibabel.Nifti1Image(target_volume, np.eye(4)), os.path.join(path, f'{prefix}_target.nii.gz'))
+
+    #Convert to tensors
+    seg_volume = torch.tensor(seg_volume).unsqueeze(0).to(device)
+    target_volume = torch.tensor(target_volume).unsqueeze(0).to(device)
+
+    # Computing metrics on the full 3D volume
+    for i, metric in enumerate(metric_fns):
+        current_metric = metric(seg_volume, target_volume)
+        total_metrics[i] += current_metric
+
 
 def set_seed(seed: int = 42) -> None:
     np.random.seed(seed)
@@ -379,13 +395,13 @@ def main(args):
                                    num_workers=args.num_workers, pin_memory=args.pin_mem)
         val_dataloader = DataLoader(val_data, batch_size=args.batch_size, shuffle=False, 
                                     num_workers=args.num_workers, pin_memory=args.pin_mem)
-        test_dataloader = DataLoader(test_data, batch_size=args.batch_size, shuffle=False, 
+        test_dataloader = DataLoader(test_data, batch_size=1, shuffle=False, 
                                      num_workers=args.num_workers, pin_memory=args.pin_mem)
 
         # Define model, optimizer, loss function, and scaler
         model = get_network(args).to(device)
         optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
-        criterion = StructureLoss().to(device)
+        criterion = StructureLoss3D().to(device)
         loss_scaler = NativeScaler()
 
         # Model details
@@ -400,6 +416,8 @@ def main(args):
         print(f"Training fold {fold + 1} for {args.epochs} epochs")
         start_time = time.time()
         max_dice, min_loss = 0, torch.inf
+
+        print("Number of training samples: ", len(tr_data), " validation samples: ", len(val_data))
         
         for epoch in range(args.epochs):
             train_stats = train_one_epoch(
@@ -503,6 +521,6 @@ def select_min_loss_model(args, epoch, loss_scaler, min_val, model, optimizer, c
 if __name__ == '__main__':
     args = get_args_parser()
     args = args.parse_args()
-    #wandb.init(project="test", name="swin_unetr", group="monai", config=args, sync_tensorboard=True)
+    wandb.init(project="test", name="unet3d", group="monai", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()
