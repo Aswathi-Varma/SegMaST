@@ -56,12 +56,12 @@ def get_task_transforms(mode):
             ScaleIntensityRanged(keys=["image"], a_min=-1, a_max=1, b_min=0.0, b_max=1.0, clip=True),
             NormalizeIntensityd(keys=["image"], subtrahend=0.5, divisor=0.5),
             RandRotate90d(keys=["image", "label"], prob=0.5, max_k=3),
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.uint8)),
+            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
             EnsureTyped(keys=["image", "label"]),
         ]
     elif mode == "val":
         other_transforms = [
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.uint8)),
+            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
             EnsureTyped(keys=["image", "label"]),
         ]
     else:
