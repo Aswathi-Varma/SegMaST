@@ -63,7 +63,7 @@ def get_args_parser():
                         help='Clip gradient norm (default: None, no clipping)')
     parser.add_argument('--k_folds', default=5, type=int,
                         help='number of folds')
-    parser.add_argument('--indices_path', default='/root/seg_framework/MONAI_MS/mslesseg/k_fold/indices_file', type=str,
+    parser.add_argument('--indices_path', default='/root/seg_framework/SpatioTemporalLesionSeg/mslesseg/k_fold/indices_file', type=str,
                         help='path to indices')
 
     parser.add_argument('--num_workers', default=8, type=int)
@@ -75,9 +75,9 @@ def get_args_parser():
                         help='resume from checkpoint')
     parser.add_argument('--mask_mode', default='concatenate to image',
                         help='mask mode')
-    parser.add_argument('--output_dir', default='/root/seg_framework/MONAI_MS/output_dir',
+    parser.add_argument('--output_dir', default='/root/seg_framework/SpatioTemporalLesionSeg/output_dir',
                         help='path where to save')
-    parser.add_argument('--log_dir', default='/root/seg_framework/MONAI_MS/output_dir',
+    parser.add_argument('--log_dir', default='/root/seg_framework/SpatioTemporalLesionSeg/output_dir',
                         help='path where to save')
 
     # Distributed
@@ -433,11 +433,11 @@ def main(args):
     
         # Define data and data loaders for each set
         tr_data = DatasetSeg(args.data_dir, train_set, transforms=get_task_transforms('train'), 
-                             phase='train', preprocess=args.preprocess, view=None)
+                             phase='train', preprocess=args.preprocess, view=None, fold=fold)
         val_data = DatasetSeg(args.data_dir, val_set, transforms=get_task_transforms('val'), 
-                              phase='val', preprocess=args.preprocess, view=None)
+                              phase='val', preprocess=args.preprocess, view=None, fold=fold)
         test_data = DatasetSeg(args.data_dir, test_set, transforms=get_task_transforms('test'), 
-                               phase='test', preprocess=args.preprocess, view=None)
+                               phase='test', preprocess=args.preprocess, view=None, fold=fold)
 
         tr_dataloader = DataLoader(tr_data, batch_size=args.batch_size, shuffle=True, 
                                    num_workers=args.num_workers, pin_memory=args.pin_mem)
@@ -567,6 +567,6 @@ def select_min_loss_model(args, epoch, loss_scaler, min_val, model, optimizer, c
 if __name__ == '__main__':
     args = get_args_parser()
     args = args.parse_args()
-    wandb.init(project="test", name="swin_unetr", group="kfold", config=args, sync_tensorboard=True)
+    #wandb.init(project="test", name="swin_unetr", group="kfold", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

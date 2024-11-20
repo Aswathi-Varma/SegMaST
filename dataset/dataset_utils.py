@@ -58,7 +58,7 @@ def remove_random_samples(non_positive_slices, percentage=5):
     
     return non_positive_slices
 
-def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.LONGITUDINAL, view=None):
+def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.LONGITUDINAL, view=None, fold=None):
     empty_slices = None
     non_positive_slices = None
     if preprocess:
@@ -78,11 +78,11 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     
     if phase == 'train' or phase == 'val':
         _data_dir_paths = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, empty_slices, non_positive_slices,
-                                                           mode, view)
+                                                           mode, view, fold)
     return _data_dir_paths
 
 
-def preprocess_files(root_dir, datalist, phase, base_path='data'):
+def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
     patients = datalist
     empty_slices = []
     non_positive_slices = []
@@ -119,9 +119,6 @@ def preprocess_files(root_dir, datalist, phase, base_path='data'):
                 non_positive_slices += temp_non_positive_slices
 
         i_patients += 1
-
-    #keep some empty mask slices
-    non_positive_slices = remove_random_samples(non_positive_slices, percentage=2)
 
     return empty_slices, non_positive_slices
 
@@ -192,8 +189,8 @@ def create_slices(data, label, timestep_path, modality):
     non_positive_slices = []
     for view in list(Views):
         name, axis = view.name, view.value
-        temp_data = np.moveaxis(data, axis, 0).astype(np.float32)
-        temp_labels = np.moveaxis(label, axis, 0).astype(np.int32)
+        temp_data = np.moveaxis(data, axis, 0)
+        temp_labels = np.moveaxis(label, axis, 0)
 
 
 
@@ -203,7 +200,7 @@ def create_slices(data, label, timestep_path, modality):
             if np.sum(data_slice) <= 1e-5:
                 empty_slices.append(path)
         
-            if np.sum(label_slice) <= 10:
+            if np.sum(label_slice) <= 1e-5:
                 non_positive_slices.append(path)
         
             while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
@@ -273,16 +270,16 @@ def get_patient_paths(data_dir, datalist, phase):
      
     return patient_paths
 
-def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, empty_slices, non_positive_slices, mode, view: Views = None):
-    empty_file_path = os.path.join(root_dir, f'empty_slices_{phase}.pckl')
-    non_positive_slices_path = os.path.join(root_dir, f'non_positive_slices_{phase}.pckl')
+def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, empty_slices, non_positive_slices, mode, view: Views = None, fold=None):
+    empty_file_path = os.path.join(root_dir, f'empty_slices_{phase}_{fold}.pckl')
+    non_positive_slices_path = os.path.join(root_dir, f'non_positive_slices_{phase}_{fold}.pckl')
 
     if empty_slices:
         pickle.dump(empty_slices, open(empty_file_path, 'wb'))
     if non_positive_slices:
         pickle.dump(non_positive_slices, open(non_positive_slices_path, 'wb'))
 
-    data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}_{f"_{view.name}" if view else ""}.pckl')
+    data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}_{f"_{view.name}" if view else ""}_{fold}.pckl')
     if os.path.exists(data_dir_path):
         # means it has been preprocessed before -> directly load data_dir_paths
         data_dir_paths = pickle.load(open(data_dir_path, 'rb'))
