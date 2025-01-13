@@ -41,7 +41,7 @@ def get_args_parser():
                         help='Number of frames in the input')
     parser.add_argument('--in_channels', default=4, type=int,
                         help='Number of channels in the input')
-    parser.add_argument('--out_channels', default=1, type=int,
+    parser.add_argument('--out_channels', default=2, type=int,
                         help='Number of channels in the output')
     parser.add_argument('--batch_size', default=32, type=int,
                         help='Batch size for training')
@@ -99,17 +99,14 @@ def get_args_parser():
                         help='path to dataset')
     parser.add_argument('--datalist', default=None, type=list,
                         help='datalist')
-    parser.add_argument('--preprocess', default=True, type=bool,
+    parser.add_argument('--preprocess', default=False, type=bool,
                         help='preprocess')
     parser.add_argument('--dim', default=2, type=int,
                         help='dimension of the data')
     parser.add_argument('--loss', default='tripleloss', type=str,
                         help='resume from checkpoint')
-    parser.add_argument("--task_id", type=str, default="04", help="task 01 to 10")
-    parser.add_argument('--pos_sample_num', default=1, type=int,
-                        help='number of the positive samples')
-    parser.add_argument('--neg_sample_num', default=1, type=int,
-                        help='number of the negative samples')
+    parser.add_argument('--model_type', default='Unet', type=str,
+                        help='model type')
 
     return parser
 
@@ -172,7 +169,14 @@ def train_one_epoch(model, criterion, data_loader, optimizer, device, epoch, los
         targets_diff = targets_diff.to(device, non_blocking=True)
 
         #with torch.cuda.amp.autocast():
-        outputs, outputs_diff = model(samples)
+        if args.model_type == 'SegMaST':
+            outputs, outputs_diff = model(samples)
+        else:
+            outputs = model(samples)
+            outputs, outputs_diff = outputs[:, 0], outputs[:, 1]
+            outputs, outputs_diff = outputs.unsqueeze(1).unsqueeze(1), outputs_diff.unsqueeze(1).unsqueeze(1)
+            targets, targets_diff = targets.unsqueeze(1), targets_diff.unsqueeze(1)
+
         loss, loss1, loss2 = criterion(outputs, outputs_diff, targets, targets_diff)
 
         loss_value = loss.item()
@@ -224,7 +228,7 @@ def train_one_epoch(model, criterion, data_loader, optimizer, device, epoch, los
 
 
 @torch.no_grad()
-def evaluate(data_loader, model, device):
+def evaluate(data_loader, model, device, model_type):
     """
     Evaluate the model and calculate metrics using PyTorch built-in metrics.
     """
@@ -256,7 +260,14 @@ def evaluate(data_loader, model, device):
 
         # Compute output with mixed precision
         with torch.cuda.amp.autocast():
-            output, output_diff = model(images)
+            if model_type == 'SegMaST':
+                output, output_diff = model(images)
+            else:
+                output = model(images)
+                output, output_diff = output[:, 0], output[:, 1]
+                output, output_diff = output.unsqueeze(1).unsqueeze(1), output_diff.unsqueeze(1).unsqueeze(1)
+                target, target_diff = target.unsqueeze(1), target_diff.unsqueeze(1)
+
             loss, loss1, loss2 = criterion(output, output_diff, target, target_diff)
 
         # Threshold output to obtain binary predictions
@@ -283,7 +294,6 @@ def evaluate(data_loader, model, device):
     dice_score = dice_metric(outPRED, outGT)
     precision = precision_metric(outPRED, outGT)
     recall = recall_metric(outPRED, outGT)
-    #accuracy = accuracy_metric(outPRED, outGT)
 
     dice_score_diff = dice_metric(outPRED_diff, outGT_diff)
 
@@ -291,7 +301,6 @@ def evaluate(data_loader, model, device):
     metric_logger.update(dice=dice_score.item())
     metric_logger.update(prec=precision.item())
     metric_logger.update(rec=recall.item())
-    #metric_logger.update(acc=accuracy.item())
     metric_logger.update(dice_diff=dice_score_diff.item())  
 
     # Synchronize metrics across processes if using distributed training
@@ -302,7 +311,7 @@ def evaluate(data_loader, model, device):
 
 # Evaluate the model on the test set
 @torch.no_grad()
-def evaluate_test(data_loader, model, device):
+def evaluate_test(data_loader, model, device, model_type):
     metrics = []
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = 'Test:'
@@ -332,7 +341,13 @@ def evaluate_test(data_loader, model, device):
         for batch in metric_logger.log_every(data_loader, 10, header):
             data, target, target_diff = batch
             data, target, target_diff = data.to(device), target.to(device), target_diff.to(device)
-            output, output_diff = model(data)
+            if model_type == 'SegMaST':
+                output, output_diff = model(data)
+            else:
+                output = model(data)
+                output, output_diff = output[:, 0], output[:, 1]
+                output, output_diff = output.unsqueeze(1).unsqueeze(1), output_diff.unsqueeze(1).unsqueeze(1)
+                target, target_diff = target.unsqueeze(1), target_diff.unsqueeze(1)
 
             # output to probability
             output = torch.sigmoid(output)
@@ -557,8 +572,8 @@ def main(args):
             )
 
             # Evaluate on training and validation sets
-            train_val_stats = evaluate(tr_dataloader, model, device)
-            val_stats = evaluate(val_dataloader, model, device)
+            train_val_stats = evaluate(tr_dataloader, model, device, args.model_type)
+            val_stats = evaluate(val_dataloader, model, device, args.model_type)
             
             print(f"Dice score - Train: {train_val_stats['dice']:.6f}, Val: {val_stats['dice']:.6f}")
             print(f"Dice diff - Train: {train_val_stats['dice_diff']:.6f}, Val: {val_stats['dice_diff']:.6f}")
@@ -613,7 +628,7 @@ def main(args):
         model.load_state_dict(checkpoint['model'], strict=False)
         model.to(device)
         
-        fold_metric = evaluate_test(data_loader=test_dataloader, model=model, device=device)
+        fold_metric = evaluate_test(data_loader=test_dataloader, model=model, device=device, model_type=args.model_type)
         total_metrics.append(fold_metric)
                
         # del model, optimizer, criterion, loss_scaler  # Clean up for the next fold

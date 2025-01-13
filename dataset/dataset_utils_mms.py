@@ -146,10 +146,10 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
     for patient in patients:
         print(f'Processing patient {patient}')
         patient_path = os.path.join(root_dir, patient)
-        # if os.path.exists(os.path.join(patient_path, base_path)):
-        #     # delete old data
-        #     shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
-        #     #continue
+        if os.path.exists(os.path.join(patient_path, base_path)):
+            # delete old data
+            shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
+            #continue
 
         timepoints = [tp for tp in os.listdir(patient_path) if os.path.isdir(os.path.join(patient_path, tp)) and tp.startswith('T')]
         timepoints.sort()
@@ -158,13 +158,11 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
             for modality in list(Modalities):
                 mod, value = modality.name, modality.value
                 data_path = f'{patient_path}/{timestep}/{patient}_{timestep}_{value}.nii.gz'
-                # if not os.path.exists(data_path):
-                #     shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
-                #     #continue
+                if not os.path.exists(data_path):
+                    shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
+                    #continue
                 transformed_data = pad_to_largest_dimension(data_path)
                 transformed_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
-                min = np.min(transformed_data)
-                max = np.max(transformed_data)
                 label_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK.nii.gz'
                 rotated_labels = pad_to_largest_dimension(label_path, label=True)
 
@@ -287,13 +285,13 @@ def create_slices(data, label, label_diff, timestep_path, modality):
             if np.sum(label_diff_slice) > 0:
                 non_zero_diff_slices.append(path)
         
-            # while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
-            #     if not os.path.exists(path):
-            #         os.makedirs(path)
-            #     with h5py.File(full_path, 'w') as data_file:
-            #         data_file.create_dataset('data', data=data_slice, dtype='f')
-            #         data_file.create_dataset('label', data=label_slice, dtype='i')
-            #         data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
+            while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
+                if not os.path.exists(path):
+                    os.makedirs(path)
+                with h5py.File(full_path, 'w') as data_file:
+                    data_file.create_dataset('data', data=data_slice, dtype='f')
+                    data_file.create_dataset('label', data=label_slice, dtype='i')
+                    data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
 
     return zero_data, non_zero_slices, non_zero_diff_slices
 
