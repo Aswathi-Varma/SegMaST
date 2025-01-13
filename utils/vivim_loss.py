@@ -1,9 +1,8 @@
 import torch
 import torch.nn.functional as F
 from torch import nn
-from scipy.ndimage import gaussian_filter
-from skimage import measure, morphology
 import numpy as np
+from PIL import Image
 
 class StructureLoss(nn.Module):
     def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3):
@@ -11,11 +10,15 @@ class StructureLoss(nn.Module):
         self.epsilon = epsilon
         self.min_size = min_size
         self.kernel_size = kernel_size
+        self.a = 0.5
 
     def dicebceloss(self, pred, mask, epsilon=1e-6):
         """
         Compute the weighted Dice BCE loss for a given prediction and mask.
         """
+        mask = mask.squeeze(1).float()
+        pred = pred.squeeze(1).float()
+
         # Compute the weighted mask using average pooling
         weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
         
@@ -26,7 +29,7 @@ class StructureLoss(nn.Module):
         # Sigmoid activation to get predicted probabilities
         pred = torch.sigmoid(pred)
         
-        # Compute intersection and union for IoU calculation
+        # Compute intersection and union for dice calculation
         inter = ((pred * mask) * weit).sum(dim=(2,3))
         union = ((pred + mask) * weit).sum(dim=(2,3))
         
@@ -36,116 +39,68 @@ class StructureLoss(nn.Module):
         # Return the combined loss
         return (wbce + dice).mean()
 
-    def gaussian_blur(self, inputs):
+    def forward(self, outputs, outputs_diff, targets, targets_diff):
         """
-        Apply Gaussian blur using a dynamically created kernel.
+        Compute the combined loss for the first timepoint (tp1) and change segmentation masks (diff).
+        """
 
+        loss1 = self.dicebceloss(outputs, targets)
+        loss2 = self.dicebceloss(outputs_diff, targets_diff)
+
+        loss = self.a*loss1 + (1-self.a)*loss2
+
+        return loss, loss1, loss2
+
+
+class DiceBCELoss(nn.Module):
+    def __init__(self, epsilon=1e-6, kernel_size=31, stride=1, padding=15):
+        """
+        Initializes the DiceBCELoss class.
         Parameters:
-        inputs (torch.Tensor): Tensor of shape (B, 1, H, W).
-
-        Returns:
-        torch.Tensor: Blurred tensor of shape (B, 1, H, W).
+            epsilon (float): A small value to prevent division by zero.
+            kernel_size (int): The kernel size for average pooling.
+            stride (int): The stride for average pooling.
+            padding (int): The padding for average pooling.
         """
-        B, C, H, W = inputs.shape
-        # Create a 2D Gaussian kernel
-        sigma = self.kernel_size / 3
-        kernel_radius = self.kernel_size // 2
-        x = torch.arange(-kernel_radius, kernel_radius + 1, device=inputs.device, dtype=torch.float32)
-        gauss_kernel_1d = torch.exp(-0.5 * (x / sigma) ** 2)
-        gauss_kernel_1d /= gauss_kernel_1d.sum()
+        super(DiceBCELoss, self).__init__()
+        self.epsilon = epsilon
+        self.kernel_size = kernel_size
+        self.stride = stride
+        self.padding = padding
 
-        # Create 2D Gaussian kernel by outer product
-        gauss_kernel_2d = torch.outer(gauss_kernel_1d, gauss_kernel_1d)
-        gauss_kernel_2d = gauss_kernel_2d.expand(C, 1, self.kernel_size, self.kernel_size).to(inputs)
-
-        # Apply the Gaussian kernel using depthwise convolution
-        inputs_padded = F.pad(inputs, (kernel_radius, kernel_radius, kernel_radius, kernel_radius), mode='reflect')
-        blurred = F.conv2d(inputs_padded, gauss_kernel_2d, groups=C)
-        return blurred
-
-    
-    def threshold(self, diff, threshold=0.5):
+    def forward(self, pred, mask):
         """
-        Threshold the difference mask to obtain binary predictions.
-
+        Compute the weighted Dice BCE loss for a given prediction and mask.
         Parameters:
-        diff (torch.Tensor): Difference mask of shape (batch, 1, H, W).
-
+            pred (torch.Tensor): Predicted logits with shape (batch_size, channels, height, width).
+            mask (torch.Tensor): Ground truth mask with shape (batch_size, channels, height, width).
         Returns:
-        torch.Tensor: Binary predictions obtained by thresholding the difference mask.
+            torch.Tensor: The computed loss value.
         """
-        diff = torch.sigmoid(diff)
-        return (diff > threshold).float()
+        mask = mask.squeeze(2).float()
+        pred = pred.squeeze(2).float()
 
+        # Compute the weighted mask using average pooling
+        weit = 1 + 5 * torch.abs(
+            F.avg_pool2d(mask, kernel_size=self.kernel_size, stride=self.stride, padding=self.padding) - mask
+        )
 
-    def forward(self, outputs, targets):
-        """
-        Compute the combined loss for the first timepoint (tp1), second timepoint (tp2),
-        and the difference (tp1 - tp2) with postprocessing applied to the difference masks.
-        """
-        # Split the outputs and targets into the first and second timepoints
-        outputs_1, outputs_2 = outputs[:, 0], outputs[:, 1]
-        targets_1, targets_2 = targets[:, 0], targets[:, 1]
+        # Binary cross-entropy with logits, weighted by weit
+        wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+        wbce = (weit * wbce).sum(dim=(2, 3)) / weit.sum(dim=(2, 3))
 
-        # Calculate the loss for the first timepoint (tp1)
-        loss_1 = self.dicebceloss(outputs_1, targets_1)
+        # Sigmoid activation to get predicted probabilities
+        pred = torch.sigmoid(pred)
 
-        # Calculate the loss for the second timepoint (tp2)
-        loss_2 = self.dicebceloss(outputs_2, targets_2)
+        # Compute intersection and union for IoU calculation
+        inter = ((pred * mask) * weit).sum(dim=(2, 3))
+        union = ((pred + mask) * weit).sum(dim=(2, 3))
 
-        # Calculate the difference mask (absolute difference between tp1 and tp2)
-        diff_target = torch.abs(targets_1 - targets_2)
-        diff_outputs = torch.abs(outputs_1 - outputs_2)
+        # Calculate weighted Dice coefficient
+        dice = 1 - (2 * inter + self.epsilon) / (union + inter + self.epsilon)
 
-        # Apply postprocessing to the difference masks
-        diff_outputs = self.gaussian_blur(diff_outputs)
-
-        # Calculate the loss for the difference mask (diff)
-        loss_diff = self.dicebceloss(diff_outputs, diff_target)
-
-        # Combine the three losses (tp1, tp2, and diff)
-        total_loss = (loss_1 + loss_2 + loss_diff)/3
-
-        diff_outputs = self.threshold(diff_outputs, 0.6)
-
-        return total_loss, diff_outputs, diff_target
-
-
-# class StructureLoss(nn.Module):
-#     def __init__(self, epsilon=1e-6):
-#         super(StructureLoss, self).__init__()
-#         self.epsilon = epsilon
-
-#     def dicebceloss(self, pred, mask, epsilon=1e-6):
-#         # Compute weighted loss using average pool and absolute difference
-#         weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
-        
-#         # Binary cross-entropy with logits, weighted by weit
-#         wbce = F.binary_cross_entropy_with_logits(pred, mask, reduce='none')
-#         wbce = (weit * wbce).sum(dim=(2,3)) / weit.sum(dim=(2,3))
-
-#         # Sigmoid activation to get predicted probabilities
-#         pred = torch.sigmoid(pred)
-        
-#         # Compute intersection and union for IoU calculation
-#         inter = ((pred * mask) * weit).sum(dim=(2,3))
-#         union = ((pred + mask) * weit).sum(dim=(2,3))
-        
-#         # Calculate weighted Dice coefficient
-#         dice = 1 - (2 * inter + epsilon) / (union + inter + epsilon)
-
-#         # Return the combined loss
-#         return (wbce + dice).mean()
-
-#     def forward(self, outputs_1, targets_1, outputs_diff, targets_diff):
-#         # Compute the loss for the first timepoint
-#         loss_1 = self.dicebceloss(outputs_1, targets_1)
-        
-#         # Compute the loss for the difference mask
-#         loss_diff = self.dicebceloss(outputs_diff, targets_diff)
-        
-#         # Return the combined loss
-#         return (loss_1 + loss_diff) / 2
+        # Return the combined loss
+        return (wbce + dice).mean()
 
         
         

@@ -102,7 +102,7 @@ def create_folders(data, label, timestep_path, modality=None):
     if label is not None:
         np.save(os.path.join(timestep_path, f'lbl_{modality}.npy'), np.array(label))
 
-def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
+def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
     patients = datalist
     for patient in patients:
         print(f'Processing patient {patient}')
@@ -111,6 +111,9 @@ def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
             #continue
             shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
         timestep_limit = [item for item in os.listdir(patient_path) if item.startswith("T")]
+
+        # Sort the list alphanumerically
+        timestep_limit = sorted(timestep_limit, key=lambda x: int(x[1:]))
 
         for timestep in timestep_limit:
             data = [] 
@@ -146,7 +149,7 @@ def pad_to_largest_dimension(data_path):
     x_dim, y_dim, z_dim = data.shape
     
     # Find the largest dimension
-    max_dim = 224
+    max_dim = 256
     
     # Calculate the padding required for each axis to center the data
     x_pad_before = (max_dim - x_dim) // 2

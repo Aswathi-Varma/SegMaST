@@ -1,232 +1,52 @@
-import numpy as np
 from scipy.ndimage import label
 import torch.nn as nn
 import torch
 
-class LesionwiseF1Score(nn.Module):
-    """Measures the consistency of lesion detection across two timepoints using lesion-wise F1 score."""
-    
-    def __call__(self, pred_masks, gt_masks):
-        """
-        Calculate the lesion detection consistency using lesion-wise F1 score between predicted and ground truth masks.
+class DiceScore(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(DiceScore, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        preds = preds.squeeze(1).float()
+        targets = targets.squeeze(1).float()
         
+        intersection = (preds * targets).sum(dim=(2, 3))
+        union = preds.sum(dim=(2, 3)) + targets.sum(dim=(2, 3))
+
+        dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
+        dice_score = dice.mean()
+
+        return dice_score
+
+
+class EvalDiceScore(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalDiceScore, self).__init__()
+        self.epsilon = epsilon  # Small value to avoid division by zero
+    
+    def forward(self, preds, targets):
+        """   
         Args:
-            pred_masks (torch.Tensor): Predicted masks with shape [2, 224, 224, 224].
-            gt_masks (torch.Tensor): Ground truth masks with shape [2, 224, 224, 224].
+            preds (Tensor): The predicted binary mask tensor with shape (N, H, W, D).
+            targets (Tensor): The ground truth binary mask tensor with shape (N, H, W, D).
         
         Returns:
-            float: Lesion-wise F1 score for new or growing lesions.
+            Tensor: The computed Dice score.
         """
-        #squeeze the channel dimension
-        pred_masks = pred_masks.squeeze(0)
-        gt_masks = gt_masks.squeeze(0)
+        if (targets == 0).all():
+            print("All targets are empty")
+            
+        # Compute intersection and union for Dice calculation
+        intersection = (preds * targets).sum(dim=(1, 2, 3))  # Sum over H, W dimensions
+        union = preds.sum(dim=(1, 2, 3)) + targets.sum(dim=(1, 2, 3))
 
-        # Extract timepoints from predicted and GT masks
-        pred_tp1, pred_tp2 = pred_masks[0], pred_masks[1]
-        gt_tp1, gt_tp2 = gt_masks[0], gt_masks[1]
+        # Calculate Dice score
+        dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
+        dice_score = dice.mean()
+        # Return the average Dice score across the batch
 
-        # Calculate positive changes (new/growing lesions) in predictions and GT
-        diff_pred = torch.abs(pred_tp1 - pred_tp2)
-        diff_gt = torch.abs(gt_tp1 - gt_tp2)
-        positive_change_pred = (diff_pred * (pred_tp2 > pred_tp1)).cpu().numpy().astype(bool)
-        positive_change_gt = (diff_gt * (gt_tp2 > gt_tp1)).cpu().numpy().astype(bool)
-
-        # Label connected components for lesions in predicted and ground truth positive changes
-        pred_labels, num_pred_lesions = label(positive_change_pred)
-        gt_labels, num_gt_lesions = label(positive_change_gt)
-
-        tp, fn, fp = 0, 0, 0
-
-        # Count true positives and false negatives
-        for idx_lesion in range(1, num_gt_lesions + 1):
-            current_lesion = (gt_labels == idx_lesion)
-            overlap_with_pred = current_lesion & (pred_labels > 0)
-            if overlap_with_pred.any():  # Lesion detected in predictions
-                tp += 1
-            else:  # Lesion missed in predictions
-                fn += 1
-
-        # Count false positives
-        for idx_lesion in range(1, num_pred_lesions + 1):
-            current_lesion = (pred_labels == idx_lesion)
-            overlap_with_gt = current_lesion & (gt_labels > 0)
-            if not overlap_with_gt.any():  # No overlap with ground truth lesion
-                fp += 1
-
-        # Calculate lesion-wise F1 score
-        denom = tp + 0.5 * (fp + fn)
-        f1_score = tp / denom if denom != 0 else 0.0
-
-        return f1_score
-
-
-class LesionVolumeChange(nn.Module):
-    """Calculates the volume change for positive lesions (new and growing) across timepoints."""
-    
-    def __call__(self, pred_masks, gt_masks):
-        """
-        Calculate the volume change rate for new and growing lesions across timepoints 
-        between predicted and ground truth masks.
-        
-        Args:
-            pred_masks (torch.Tensor): Predicted masks with shape [2, 224, 224, 224].
-            gt_masks (torch.Tensor): Ground truth masks with shape [2, 224, 224, 224].
-        
-        Returns:
-            float: Volume change rate for predicted lesions relative to ground truth.
-        """
-                
-        #squeeze the channel dimension
-        pred_masks = pred_masks.squeeze(0)
-        gt_masks = gt_masks.squeeze(0)
-
-        # Extract timepoints from predicted and GT masks
-        pred_tp1, pred_tp2 = pred_masks[0], pred_masks[1]
-        gt_tp1, gt_tp2 = gt_masks[0], gt_masks[1]
-
-        # Compute the absolute difference between timepoints for predicted and GT masks
-        diff_pred = torch.abs(pred_tp1 - pred_tp2)  # Change in predicted masks
-        diff_gt = torch.abs(gt_tp1 - gt_tp2)  # Change in GT
-
-        # Focus only on new or growing lesions (positive changes in tp2 compared to tp1)
-        positive_change_pred = diff_pred * (pred_tp2 > pred_tp1)  # Only changes in tp2 (appeared or grew)
-        positive_change_gt = diff_gt * (gt_tp2 > gt_tp1)  # Only changes in tp2 (appeared or grew)
-
-        # Calculate volume
-        pred_volume = torch.sum(positive_change_pred)
-        gt_volume = torch.sum(positive_change_gt)
-
-        # Calculate volume change
-        volume_change = torch.abs(pred_volume - gt_volume) / gt_volume if gt_volume > 0 else 0
-
-        return volume_change
-
-
-class LesionChangeDetectionDice(nn.Module):
-    """Calculates Dice for only the positive changes (new, growing) between timepoints."""
-    
-    def __call__(self, pred_masks, gt_masks):
-        """
-        Calculate the Dice score for the positive changes (new and growing lesions) between 
-        predicted and ground truth masks across timepoints.
-        
-        Args:
-            pred_masks (torch.Tensor): Predicted masks with shape [2, 224, 224, 224].
-            gt_masks (torch.Tensor): Ground truth masks with shape [2, 224, 224, 224].
-        
-        Returns:
-            float: Dice coefficient for positive changes.
-        """
-        #squeeze the channel dimension
-        pred_masks = pred_masks.squeeze(0)
-        gt_masks = gt_masks.squeeze(0)
-
-        # Extract timepoints from predicted and GT masks
-        pred_tp1, pred_tp2 = pred_masks[0], pred_masks[1]
-        gt_tp1, gt_tp2 = gt_masks[0], gt_masks[1]
-
-        # Compute the absolute difference between timepoints for predicted and GT masks
-        diff_pred = torch.abs(pred_tp1 - pred_tp2)  # Change in predicted masks
-        diff_gt = torch.abs(gt_tp1 - gt_tp2)  # Change in GT
-
-        # Focus only on new or growing lesions (positive changes in tp2 compared to tp1)
-        positive_change_pred = diff_pred * (pred_tp2 > pred_tp1)  # Only changes in tp2 (appeared or grew)
-        positive_change_gt = diff_gt * (gt_tp2 > gt_tp1)  # Only changes in tp2 (appeared or grew)
-
-        # Calculate the Dice coefficient between the positive change masks of predicted and GT masks
-        intersection = torch.sum(positive_change_pred * positive_change_gt)
-        union = torch.sum(positive_change_pred) + torch.sum(positive_change_gt)
-        
-        # Dice coefficient calculation
-        dice = 2 * intersection / union if union > 0 else 1  # Avoid division by zero
-        return dice
-
-
-class LesionTrackingPrecisionRecall(nn.Module):
-    """Tracks precision and recall for lesion consistency between timepoints for positive changes."""
-    
-    def __call__(self, pred_masks, gt_masks):
-        """
-        Calculate precision and recall for the positive changes (new and growing lesions) 
-        between predicted and ground truth masks across timepoints.
-        
-        Args:
-            pred_masks (torch.Tensor): Predicted masks with shape [2, 224, 224, 224].
-            gt_masks (torch.Tensor): Ground truth masks with shape [2, 224, 224, 224].
-        
-        Returns:
-            tuple: Precision, Recall for positive changes.
-        """
-        #squeeze the channel dimension
-        pred_masks = pred_masks.squeeze(0)
-        gt_masks = gt_masks.squeeze(0)
-        
-        # Extract timepoints from predicted and GT masks
-        pred_tp1, pred_tp2 = pred_masks[0], pred_masks[1]
-        gt_tp1, gt_tp2 = gt_masks[0], gt_masks[1]
-
-        # Compute the absolute difference between timepoints for predicted and GT masks
-        diff_pred = torch.abs(pred_tp1 - pred_tp2)  # Change in predicted masks
-        diff_gt = torch.abs(gt_tp1 - gt_tp2)  # Change in GT
-
-        # Focus only on new or growing lesions (positive changes in tp2 compared to tp1)
-        positive_change_pred = diff_pred * (pred_tp2 > pred_tp1)  # Only changes in tp2 (appeared or grew)
-        positive_change_gt = diff_gt * (gt_tp2 > gt_tp1)  # Only changes in tp2 (appeared or grew)
-
-        # Calculate True Positives, False Positives, and False Negatives
-        true_positives = torch.sum(positive_change_pred * positive_change_gt)  # Overlap between Pred and GT
-        false_positives = torch.sum(positive_change_pred * (1 - positive_change_gt))  # Predicted but not GT
-        false_negatives = torch.sum(positive_change_gt * (1 - positive_change_pred))  # GT but not predicted
-
-        # Precision: How many predicted positive changes overlap with the ground truth positive changes
-        precision = true_positives / (true_positives + false_positives) if (true_positives + false_positives) > 0 else 1
-        
-        # Recall: How many ground truth positive changes are correctly predicted
-        recall = true_positives / (true_positives + false_negatives) if (true_positives + false_negatives) > 0 else 1
-
-        return (precision, recall)
-
-
-class VolumetricDifference(nn.Module):
-    def __init__(self, batchwise=False):
-        super(VolumetricDifference, self).__init__()
-        self.batchwise = batchwise
-
-    def volume_difference(self, prediction, truth, batchwise=False):
-        '''
-        Computes the total volume difference between the prediction and ground truth.
-        Parameters
-        ----------
-        prediction : np.array
-            Array containing the prediction.
-        truth : np.array
-            Array containing the ground truth.
-        batchwise : bool
-            Optional. Indicate whether the computation should be done batchwise, assuming that the first dimension of the
-            data is the batch. Default: False.
-        Returns
-        -------
-        float or tuple
-        '''
-        if not batchwise:
-                pred_vol = torch.sum(prediction).item()
-                truth_vol = torch.sum(truth).item()
-                return abs(pred_vol - truth_vol)
-        else:
-                pred_shape = prediction.shape
-                truth_shape = truth.shape
-                
-                prediction = prediction.view(pred_shape[0], -1)  # Shape: [batch_size, -1]
-                truth = truth.view(truth_shape[0], -1)  # Shape: [batch_size, -1]
-                prediction_vols = torch.sum(prediction, dim=1)  # Shape: [batch_size]
-                truth_vols = torch.sum(truth, dim=1)  # Shape: [batch_size]
-                volume_diffs = torch.abs(prediction_vols - truth_vols)
-
-                return tuple(volume_diffs.tolist())
-    
-    def __call__(self, prediction, truth):
-        return self.volume_difference(prediction, truth, batchwise=self.batchwise)
-
+        return dice_score
 
 class LesionF1ScoreCalculator(nn.Module):
     def __init__(self, batchwise=False, empty_value=1.0):

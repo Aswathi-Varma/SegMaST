@@ -47,7 +47,7 @@ class DatasetSeg(Dataset):
 
                 # Concatenate x and labels along 1st dimension
                 x = torch.cat(x, dim=0)
-                label = labels[-1]
+                label = torch.cat(labels, dim=0)
 
         else:
                 raise ValueError("Invalid mode")

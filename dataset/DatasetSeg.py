@@ -1,7 +1,7 @@
 import os
 import torch
 import numpy as np
-from dataset.dataset_utils import retrieve_data_dir_paths, Phase, Mode
+from dataset.dataset_utils_mms import retrieve_data_dir_paths, Phase, Mode
 import h5py
 from monai.data import Dataset
 from einops import rearrange
@@ -12,8 +12,8 @@ class DatasetSeg(Dataset):
         self.transforms = transforms
         self.preprocess = preprocess
         self.mode = Mode.LONGITUDINAL
-        self.modalities = ['FLAIR', 'T2']
-        self.sep_times = True
+        self.modalities = ['F2', 'T1']
+        self.sep_times = False
         self.use_z_score = True
         self.fold = fold
 
@@ -32,48 +32,54 @@ class DatasetSeg(Dataset):
 
     def __getitem__(self, idx):
         # Paths for timepoints
-        x_1_path, x_2_path = self.data_dir_paths[idx]
-        
-        # Load modalities for both timepoints and stack them
-        x_1, x_2, label_1, label_2 = [], [], None, None
-        c = 0
-        for modality in self.modalities:
-            c+=1
-            with h5py.File(os.path.join(x_1_path, f'{modality}.h5'), 'r') as f:
-                data_1 = f['data'][()]
-                x_1.append(data_1)
-                if label_1 is None:
-                    label_1 = torch.as_tensor(f['label'][()])
+        timepoint_paths = self.data_dir_paths[idx]  # A list of paths for each timepoint
+        x_list, diff_list = [], []
+        label = None
+        c = len(self.modalities)
 
-            with h5py.File(os.path.join(x_2_path, f'{modality}.h5'), 'r') as f:
-                data_2 = f['data'][()]
-                x_2.append(data_2)
-                if label_2 is None:
-                    label_2 = torch.as_tensor(f['label'][()])
+        # Load all available timepoints
+        for tp_idx, tp_path in enumerate(timepoint_paths):
+            tp_data = []  # Temporary storage for modalities of a single timepoint
+            label_diff = None
 
-        # Stack and convert to tensors
-        x_1 = torch.as_tensor(np.stack(x_1, axis=0))
-        x_2 = torch.as_tensor(np.stack(x_2, axis=0))
-        label_1 = label_1.unsqueeze(0)
-        label_2 = label_2.unsqueeze(0)
-                
-        # Concatenate timepoints based on sep_times
-        x = torch.cat([x_1, x_2], dim=0)
-        label = torch.cat([label_1, label_2], dim=0)
-            
-        # Apply transforms if available
-        if self.transforms:
-                transformed = self.transforms({"image": x, "label": label})
-                x, label = transformed["image"], transformed["label"]
+            for modality in self.modalities:
+                with h5py.File(os.path.join(tp_path, f'{modality}.h5'), 'r') as f:
+                    data = f['data'][()]
+                    tp_data.append(data)
 
+                    # Load label_diff exepct for the first timepoint
+                    if tp_idx > 0 and label_diff is None:
+                        label_diff = torch.as_tensor(f['label_diff'][()]).unsqueeze(0)
+
+                    # Load label for the first timepoint only
+                    if label is None:
+                        label = torch.as_tensor(f['label'][()]).unsqueeze(0)
+
+            # Stack modalities for the current timepoint
+            tp_data = torch.as_tensor(np.stack(tp_data, axis=0))
+            x_list.append(tp_data)
+            diff_list.append(label_diff) if tp_idx > 0 else None
+
+        # Concatenate data and label differences across timepoints
+        x = torch.cat(x_list, dim=0).squeeze()  # Shape: [n * c, h, w]
+        diff_mask = torch.cat(diff_list, dim=0)  # Shape: [n-1, h, w]
+
+        # # Apply transforms if available
+        # if self.transforms:
+        #     transformed = self.transforms({"image": x, "label": label})
+        #     x, label = transformed["image"], transformed["label"]
+
+        # Separate timepoints and modalities if `sep_times` is True
         if self.sep_times:
             x = rearrange(x, '(n c) h w -> n c h w', c=c)
-            label = rearrange(label, '(n 1) h w -> n 1 h w')
+            diff_mask = rearrange(diff_mask, '(n c) h w -> n c h w', c=1)
+            label = label.unsqueeze(0)
 
-        # Normalize and return
+        # Normalize data
         x = self._normalize_data(x)
 
-        return x, label
+        return x, label, diff_mask
+
 
 
         
