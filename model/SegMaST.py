@@ -286,7 +286,7 @@ class SegMaST(nn.Module):
             encoder_hidden_state = encoder_hidden_state.permute(0, 2, 1)
             encoder_hidden_state = encoder_hidden_state.reshape(batch_size, -1, height, width)
             encoder_hidden_state = nn.functional.interpolate(
-                encoder_hidden_state, size=encoder_hidden_states[0].size()[2:], mode="bilinear", align_corners=False
+                encoder_hidden_state, size=encoder_hidden_states[0].size()[2:], mode="bilinear", align_corners=True
             )
             all_hidden_states += (encoder_hidden_state,)
         concat_hidden_states = torch.cat(all_hidden_states[::-1], dim=1)
@@ -312,10 +312,10 @@ class SegMaST(nn.Module):
         outs = self.encoder(x_in)
         logits, logits_diff = self.decode(outs,bz,nf)
         upsampled_logits = nn.functional.interpolate(
-                logits, size=(h,w), mode="bilinear", align_corners=False
+                logits, size=(h,w), mode="bilinear", align_corners=True
             ).reshape(bz, 1, self.out_chans, h, w)
         upsampled_logits_diff = nn.functional.interpolate(
-                logits_diff, size=(h,w), mode="bilinear", align_corners=False
+                logits_diff, size=(h,w), mode="bilinear", align_corners=True
             ).reshape(bz, nf-1, self.out_chans, h, w)
 
         return upsampled_logits, upsampled_logits_diff

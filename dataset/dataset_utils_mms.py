@@ -62,6 +62,7 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     non_zero_slices = None
     non_zero_diff_slices = None
     zero_data_slices = None
+    both_non_zero, non_zero_xref = None, None
     #get first 5 elements of datalist
     print(f'Length of datalist: {len(datalist)}')
     if preprocess:
@@ -78,16 +79,17 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
 
     for patient in patient_keys:
             _data_dir_paths += data_dir_paths[patient]
-
-    with open(f'data_dir_paths_{phase}_{fold}.pckl', 'wb') as f:
-        pickle.dump(_data_dir_paths, f)
     
     if phase == 'train' or phase == 'val':
-        _data_dir_paths = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, zero_data_slices, non_zero_slices, non_zero_diff_slices,
+        _data_dir_paths, both_non_zero, non_zero_xref = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, zero_data_slices, non_zero_slices, non_zero_diff_slices,
                                                            mode, view, fold)
-    return _data_dir_paths
+        return _data_dir_paths, both_non_zero, non_zero_xref
+    else:
+        return _data_dir_paths, both_non_zero, non_zero_xref
 
-def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x):
+def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x, root_dir, fold):
+    ratio = 2
+    extra_from_xref = []
     # Step 1: Categorize pairs
     both_non_zero = [
         (xref, x) for xref, x in data_dir_paths if xref in non_zero_xref and x in non_zero_x
@@ -124,7 +126,7 @@ def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x):
     result = both_non_zero[:]
 
     # Step 3: Calculate target count and add exclusive_non_zero_xref pairs
-    target_count = 2 * len(result)
+    target_count = ratio * len(result)
     print(f"Target count: {target_count}")
 
     remaining_needed = target_count - len(result)
@@ -134,7 +136,7 @@ def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x):
         extra_from_xref = exclusive_non_zero_xref[:remaining_needed]
         result.extend(extra_from_xref)
 
-    return result
+    return both_non_zero, extra_from_xref
 
 
 def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
@@ -357,6 +359,9 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
     non_zero_slices_path = os.path.join(root_dir, f'non_zero_slices_{phase}_{fold}.pckl')
     non_zero_diff_slices_path = os.path.join(root_dir, f'non_zero_diff_slices_{phase}_{fold}.pckl')
 
+    both_non_zero_path = os.path.join(root_dir, f'both_non_zero_{phase}_{fold}.pckl')
+    non_zero_xref_path = os.path.join(root_dir, f'non_zero_xref_{phase}_{fold}.pckl')
+
     if non_zero_slices:
         pickle.dump(non_zero_slices, open(non_zero_slices_path, 'wb'))
 
@@ -364,9 +369,11 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
         pickle.dump(non_zero_diff_slices, open(non_zero_diff_slices_path, 'wb'))
 
     data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}_{f"_{view.name}" if view else ""}_{fold}.pckl')
-    if os.path.exists(data_dir_path):
+    if os.path.exists(both_non_zero_path) and os.path.exists(non_zero_xref_path):
         # means it has been preprocessed before -> directly load data_dir_paths
-        data_dir_paths = pickle.load(open(data_dir_path, 'rb'))
+        both_non_zero = pickle.load(open(both_non_zero_path, 'rb'))
+        non_zero_xref = pickle.load(open(non_zero_xref_path, 'rb'))
+        data_dir_paths = both_non_zero + non_zero_xref
         print(f'Elements in data_dir_paths: {len(data_dir_paths)}')
     else:
         if not non_zero_slices:
@@ -377,10 +384,12 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
         if mode == Mode.STATIC:
             data_dir_paths = [x for x in data_dir_paths if x not in set( non_zero_slices)]
         else:
-
-            data_dir_paths = balance_non_zero_pairs(phase, data_dir_paths, non_zero_slices, non_zero_diff_slices)
+            both_non_zero, non_zero_xref = balance_non_zero_pairs(phase, data_dir_paths, non_zero_slices, non_zero_diff_slices, root_dir, fold)
+            data_dir_paths = both_non_zero + non_zero_xref
             
         print(f'Elements in data_dir_paths after filtering empty slices: {len(data_dir_paths)}')
         pickle.dump(data_dir_paths, open(data_dir_path, 'wb'))
+        pickle.dump(both_non_zero, open(both_non_zero_path, 'wb'))
+        pickle.dump(non_zero_xref, open(non_zero_xref_path, 'wb'))
 
-    return data_dir_paths
+    return data_dir_paths, both_non_zero, non_zero_xref

@@ -13,12 +13,12 @@ class DatasetSeg(Dataset):
         self.preprocess = preprocess
         self.mode = Mode.LONGITUDINAL
         self.modalities = ['F2', 'T1']
-        self.sep_times = False
+        self.sep_times = True
         self.use_z_score = True
         self.fold = fold
 
         # Retrieve data paths based on the given parameters
-        self.data_dir_paths = retrieve_data_dir_paths(data_dir, datalist, phase, self.preprocess, self.mode, view, self.fold)
+        self.data_dir_paths, self.both_non_zero, self.non_zero_xref = retrieve_data_dir_paths(data_dir, datalist, phase, self.preprocess, self.mode, view, self.fold)
 
     def __len__(self):
         return len(self.data_dir_paths)
@@ -30,9 +30,9 @@ class DatasetSeg(Dataset):
         volume = (volume - min_val) / (max_val - min_val)
         return 2 * volume - 1
 
-    def __getitem__(self, idx):
+    def __getitem__(self, paths):
         # Paths for timepoints
-        timepoint_paths = self.data_dir_paths[idx]  # A list of paths for each timepoint
+        timepoint_paths = paths  # A list of paths for each timepoint
         x_list, diff_list = [], []
         label = None
         c = len(self.modalities)
