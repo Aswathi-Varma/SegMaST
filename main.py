@@ -165,20 +165,20 @@ class CustomBatchSampler(Sampler):
         Custom Batch Sampler to ensure a balanced ratio of non-zero `x` and zero `x` samples.
 
         Args:
-            both_non_zero (list): List of indices for samples with non-zero `x`.
+            fully_non_zero_pairs (list): List of indices for samples with non-zero `x`.
             extra_from_xref (list): List of indices for samples with zero `x`.
             batch_size (int): Number of samples per batch.
             phase (str): Mode of operation ('train' or 'val'). Defaults to 'train'.
         """
-        self.both_non_zero = dataset.both_non_zero
-        self.non_zero_xref = dataset.non_zero_xref
+        self.fully_non_zero_pairs = dataset.fully_non_zero_pairs
+        self.additional_pairs = dataset.additional_pairs
         self.batch_size = batch_size
         self.phase = phase
 
         # Compute the ratio of non-zero samples
-        total_pairs = len(self.both_non_zero) + len(self.non_zero_xref)
+        total_pairs = len(self.fully_non_zero_pairs) + len(self.additional_pairs)
         self.non_zero_ratio = (
-            len(self.both_non_zero) / total_pairs if total_pairs > 0 else 0
+            len(self.fully_non_zero_pairs) / total_pairs if total_pairs > 0 else 0
         )
 
         self.batches = []
@@ -186,8 +186,8 @@ class CustomBatchSampler(Sampler):
     def shuffle_batches(self):
         """Create and shuffle batches."""
         if self.phase == "train":
-            np.random.shuffle(self.both_non_zero)
-            np.random.shuffle(self.non_zero_xref)
+            np.random.shuffle(self.fully_non_zero_pairs)
+            np.random.shuffle(self.additional_pairs)
 
         non_zero_idx = 0
         zero_idx = 0
@@ -199,21 +199,21 @@ class CustomBatchSampler(Sampler):
         num_zero = self.batch_size - num_non_zero
 
         # Create batches based on the computed ratio
-        while non_zero_idx < len(self.both_non_zero) or zero_idx < len(
-            self.non_zero_xref
+        while non_zero_idx < len(self.fully_non_zero_pairs) or zero_idx < len(
+            self.additional_pairs
         ):
             batch = []
 
             # Add non-zero samples to the batch
             for _ in range(num_non_zero):
-                if non_zero_idx < len(self.both_non_zero):
-                    batch.append(self.both_non_zero[non_zero_idx])
+                if non_zero_idx < len(self.fully_non_zero_pairs):
+                    batch.append(self.fully_non_zero_pairs[non_zero_idx])
                     non_zero_idx += 1
 
             # Add zero samples to the batch
             for _ in range(num_zero):
-                if zero_idx < len(self.non_zero_xref):
-                    batch.append(self.non_zero_xref[zero_idx])
+                if zero_idx < len(self.additional_pairs):
+                    batch.append(self.additional_pairs[zero_idx])
                     zero_idx += 1
 
             if len(batch) == self.batch_size:
@@ -329,19 +329,19 @@ def train_one_epoch(
         targets = targets.to(device, non_blocking=True)
         targets_diff = targets_diff.to(device, non_blocking=True)
 
-        # with torch.cuda.amp.autocast():
-        if args.model_type == "SegMaST":
-            outputs, outputs_diff = model(samples)
-        else:
-            outputs = model(samples)
-            outputs, outputs_diff = outputs[:, 0], outputs[:, 1]
-            outputs, outputs_diff = (
-                outputs.unsqueeze(1).unsqueeze(1),
-                outputs_diff.unsqueeze(1).unsqueeze(1),
-            )
-            targets, targets_diff = targets.unsqueeze(1), targets_diff.unsqueeze(1)
+        with torch.cuda.amp.autocast():
+            if args.model_type == "SegMaST":
+                outputs, outputs_diff = model(samples)
+            else:
+                outputs = model(samples)
+                outputs, outputs_diff = outputs[:, 0], outputs[:, 1]
+                outputs, outputs_diff = (
+                    outputs.unsqueeze(1).unsqueeze(1),
+                    outputs_diff.unsqueeze(1).unsqueeze(1),
+                )
+                targets, targets_diff = targets.unsqueeze(1), targets_diff.unsqueeze(1)
 
-        loss, loss1, loss2 = criterion(outputs, outputs_diff, targets, targets_diff)
+            loss, loss1, loss2 = criterion(outputs, outputs_diff, targets, targets_diff)
 
         loss_value = loss.item()
         loss1_value = loss1.item()
@@ -1070,8 +1070,8 @@ if __name__ == "__main__":
     args = get_args_parser()
     args = args.parse_args()
     set_seed(args.seed)
-    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
-    torch.use_deterministic_algorithms(True)
-    # wandb.init(project="longseg", name="SegMaST_balanced_2/3_1/3", group="test", config=args, sync_tensorboard=True)
+    # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    # torch.use_deterministic_algorithms(True)
+    # wandb.init(project="longseg", name="SegMaST_2/3_1/3_loss_wt1", group="test", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

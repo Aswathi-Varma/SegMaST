@@ -16,9 +16,10 @@ class DatasetSeg(Dataset):
         self.sep_times = True
         self.use_z_score = True
         self.fold = fold
+        self.phase = phase
 
         # Retrieve data paths based on the given parameters
-        self.data_dir_paths, self.both_non_zero, self.non_zero_xref = retrieve_data_dir_paths(data_dir, datalist, phase, self.preprocess, self.mode, view, self.fold)
+        self.data_dir_paths, self.fully_non_zero_pairs, self.additional_pairs = retrieve_data_dir_paths(data_dir, datalist, phase, self.preprocess, self.mode, view, self.fold)
 
     def __len__(self):
         return len(self.data_dir_paths)
@@ -30,9 +31,17 @@ class DatasetSeg(Dataset):
         volume = (volume - min_val) / (max_val - min_val)
         return 2 * volume - 1
 
-    def __getitem__(self, paths):
-        # Paths for timepoints
-        timepoint_paths = paths  # A list of paths for each timepoint
+    def __getitem__(self, item):
+        if self.phase == 'train' or self.phase == 'val':
+            # Training mode: Use paths
+            timepoint_paths = item
+        elif self.phase == 'test':
+            # Testing mode: Use index
+            idx = item
+            timepoint_paths = self.data_dir_paths[idx]
+        else:
+            raise ValueError("Invalid phase. Phase must be 'train' 'val' or 'test'.")
+        
         x_list, diff_list = [], []
         label = None
         c = len(self.modalities)

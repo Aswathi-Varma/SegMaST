@@ -62,7 +62,7 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     non_zero_slices = None
     non_zero_diff_slices = None
     zero_data_slices = None
-    both_non_zero, non_zero_xref = None, None
+    fully_non_zero_pairs, additional_pairs = None, None
     #get first 5 elements of datalist
     print(f'Length of datalist: {len(datalist)}')
     if preprocess:
@@ -81,62 +81,76 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
             _data_dir_paths += data_dir_paths[patient]
     
     if phase == 'train' or phase == 'val':
-        _data_dir_paths, both_non_zero, non_zero_xref = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, zero_data_slices, non_zero_slices, non_zero_diff_slices,
+        _data_dir_paths, fully_non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, zero_data_slices, non_zero_slices, non_zero_diff_slices,
                                                            mode, view, fold)
-        return _data_dir_paths, both_non_zero, non_zero_xref
-    else:
-        return _data_dir_paths, both_non_zero, non_zero_xref
+
+    return _data_dir_paths, fully_non_zero_pairs, additional_pairs
 
 def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x, root_dir, fold):
     ratio = 2
-    extra_from_xref = []
+    percentage_from_both_zero = 0.1
+    additional_pairs = []
     # Step 1: Categorize pairs
-    both_non_zero = [
+    fully_non_zero_pairs = [
         (xref, x) for xref, x in data_dir_paths if xref in non_zero_xref and x in non_zero_x
     ]
-    exclusive_non_zero_xref = [
+    partially_non_zero_xref_pairs = [
         (xref, x) for xref, x in data_dir_paths if xref in non_zero_xref and x not in non_zero_x
     ]
-    exclusive_non_zero_x = [
+    partially_non_zero_x_pairs = [
         (xref, x) for xref, x in data_dir_paths if x not in non_zero_xref and x in non_zero_x
     ]
-    both_zero = [
+    fully_zero_pairs = [
         (xref, x) for xref, x in data_dir_paths if xref not in non_zero_xref and x not in non_zero_x
     ]
 
-    print(f"Both non-zero pairs: {len(both_non_zero)}")
-    print(f"Exclusive non-zero xref pairs: {len(exclusive_non_zero_xref)}")
-    print(f"Exclusive non-zero x pairs: {len(exclusive_non_zero_x)}")
-    print(f"Both zero pairs: {len(both_zero)}")
+    print(f"Fully non-zero pairs: {len(fully_non_zero_pairs)}")
+    print(f"Partially non-zero (xref) pairs: {len(partially_non_zero_xref_pairs)}")
+    print(f"Partially non-zero (x) pairs: {len(partially_non_zero_x_pairs)}")
+    print(f"Fully zero pairs: {len(fully_zero_pairs)}")
 
     # Adjust counts if phase is 'val'
     if phase == "val":
-        both_non_zero = both_non_zero[: len(both_non_zero) // 2]
-        exclusive_non_zero_xref = exclusive_non_zero_xref[: len(exclusive_non_zero_xref) // 2]
-        exclusive_non_zero_x = exclusive_non_zero_x[: len(exclusive_non_zero_x) // 2]
-        both_zero = both_zero[: len(both_zero) // 2]
+        fully_non_zero_pairs = fully_non_zero_pairs[: len(fully_non_zero_pairs) // 2]
+        partially_non_zero_xref_pairs = partially_non_zero_xref_pairs[: len(partially_non_zero_xref_pairs) // 2]
+        partially_non_zero_x_pairs = partially_non_zero_x_pairs[: len(partially_non_zero_x_pairs) // 2]
+        fully_zero_pairs = fully_zero_pairs[: len(fully_zero_pairs) // 2]
 
         print("Validation Phase - Adjusted counts:")
-        print(f"Both non-zero pairs: {len(both_non_zero)}")
-        print(f"Exclusive non-zero xref pairs: {len(exclusive_non_zero_xref)}")
-        print(f"Exclusive non-zero x pairs: {len(exclusive_non_zero_x)}")
-        print(f"Both zero pairs: {len(both_zero)}")
+        print(f"Fully non-zero pairs: {len(fully_non_zero_pairs)}")
+        print(f"Partially non-zero (xref) pairs: {len(partially_non_zero_xref_pairs)}")
+        print(f"Partially non-zero (x) pairs: {len(partially_non_zero_x_pairs)}")
+        print(f"Fully zero pairs: {len(fully_zero_pairs)}")
 
-    # Step 2: Include all both_non_zero pairs
-    result = both_non_zero[:]
+    # Step 2: Include all fully_non_zero_pairs
+    selected_pairs = fully_non_zero_pairs[:]
 
-    # Step 3: Calculate target count and add exclusive_non_zero_xref pairs
-    target_count = ratio * len(result)
+    # Step 3: Calculate target count and add partially_non_zero_xref_pairs
+    target_count = ratio * len(selected_pairs)
     print(f"Target count: {target_count}")
 
-    remaining_needed = target_count - len(result)
+    remaining_needed = target_count - len(selected_pairs)
 
     if remaining_needed > 0:
-        # Add exclusive_non_zero_xref pairs to meet the target count
-        extra_from_xref = exclusive_non_zero_xref[:remaining_needed]
-        result.extend(extra_from_xref)
+        # Define a percentage for pairs from fully_zero_pairs
+        num_from_fully_zero = int(percentage_from_both_zero * remaining_needed)
+        num_from_fully_zero = min(num_from_fully_zero, len(fully_zero_pairs))  # Cap at available fully_zero_pairs
 
-    return both_non_zero, extra_from_xref
+        # Calculate the remaining pairs needed from partially_non_zero_xref_pairs
+        num_from_xref = remaining_needed - num_from_fully_zero
+        num_from_xref = min(num_from_xref, len(partially_non_zero_xref_pairs))  # Cap at available xref pairs
+
+        # Randomly sample pairs
+        additional_xref_pairs = random.sample(partially_non_zero_xref_pairs, num_from_xref)
+        additional_zero_pairs = random.sample(fully_zero_pairs, num_from_fully_zero)
+
+        # Extend the remaining with selected pairs
+        additional_pairs = additional_xref_pairs + additional_zero_pairs
+
+        print(f"Additional pairs: {len(additional_pairs)}")
+
+    return fully_non_zero_pairs, additional_pairs
+
 
 
 def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
@@ -359,8 +373,8 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
     non_zero_slices_path = os.path.join(root_dir, f'non_zero_slices_{phase}_{fold}.pckl')
     non_zero_diff_slices_path = os.path.join(root_dir, f'non_zero_diff_slices_{phase}_{fold}.pckl')
 
-    both_non_zero_path = os.path.join(root_dir, f'both_non_zero_{phase}_{fold}.pckl')
-    non_zero_xref_path = os.path.join(root_dir, f'non_zero_xref_{phase}_{fold}.pckl')
+    fully_non_zero_pairs_path = os.path.join(root_dir, f'fully_non_zero_pairs_{phase}_{fold}.pckl')
+    additional_pairs_path = os.path.join(root_dir, f'additional_pairs_{phase}_{fold}.pckl')
 
     if non_zero_slices:
         pickle.dump(non_zero_slices, open(non_zero_slices_path, 'wb'))
@@ -369,11 +383,11 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
         pickle.dump(non_zero_diff_slices, open(non_zero_diff_slices_path, 'wb'))
 
     data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}_{f"_{view.name}" if view else ""}_{fold}.pckl')
-    if os.path.exists(both_non_zero_path) and os.path.exists(non_zero_xref_path):
+    if os.path.exists(fully_non_zero_pairs_path) and os.path.exists(additional_pairs_path):
         # means it has been preprocessed before -> directly load data_dir_paths
-        both_non_zero = pickle.load(open(both_non_zero_path, 'rb'))
-        non_zero_xref = pickle.load(open(non_zero_xref_path, 'rb'))
-        data_dir_paths = both_non_zero + non_zero_xref
+        fully_non_zero_pairs = pickle.load(open(fully_non_zero_pairs_path, 'rb'))
+        additional_pairs = pickle.load(open(additional_pairs_path, 'rb'))
+        data_dir_paths = fully_non_zero_pairs + additional_pairs
         print(f'Elements in data_dir_paths: {len(data_dir_paths)}')
     else:
         if not non_zero_slices:
@@ -384,12 +398,12 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, zero_data_
         if mode == Mode.STATIC:
             data_dir_paths = [x for x in data_dir_paths if x not in set( non_zero_slices)]
         else:
-            both_non_zero, non_zero_xref = balance_non_zero_pairs(phase, data_dir_paths, non_zero_slices, non_zero_diff_slices, root_dir, fold)
-            data_dir_paths = both_non_zero + non_zero_xref
+            fully_non_zero_pairs, additional_pairs = balance_non_zero_pairs(phase, data_dir_paths, non_zero_slices, non_zero_diff_slices, root_dir, fold)
+            data_dir_paths = fully_non_zero_pairs + additional_pairs
             
         print(f'Elements in data_dir_paths after filtering empty slices: {len(data_dir_paths)}')
         pickle.dump(data_dir_paths, open(data_dir_path, 'wb'))
-        pickle.dump(both_non_zero, open(both_non_zero_path, 'wb'))
-        pickle.dump(non_zero_xref, open(non_zero_xref_path, 'wb'))
+        pickle.dump(fully_non_zero_pairs, open(fully_non_zero_pairs_path, 'wb'))
+        pickle.dump(additional_pairs, open(additional_pairs_path, 'wb'))
 
-    return data_dir_paths, both_non_zero, non_zero_xref
+    return data_dir_paths, fully_non_zero_pairs, additional_pairs
