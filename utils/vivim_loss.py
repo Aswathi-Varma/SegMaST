@@ -1,8 +1,46 @@
 import torch
 import torch.nn.functional as F
 from torch import nn
-import numpy as np
-from PIL import Image
+#from torchvision.ops import sigmoid_focal_loss as focal_loss
+
+class FocalLoss(nn.Module):
+    def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3):
+        super(FocalLoss, self).__init__()
+        self.epsilon = epsilon
+        self.min_size = min_size
+        self.kernel_size = kernel_size
+        self.a = 0
+        self.alpha = 1
+        self.gamma = 1
+
+    def focalloss(self, pred, mask):
+        """
+        Compute the weighted Dice BCE loss for a given prediction and mask.
+        """
+        mask = mask.squeeze(1).float()
+        pred = pred.squeeze(1).float()
+
+        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
+
+        bce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none', pos_weight=weit)
+
+        pt = torch.exp(-bce) # prevents nans when probability 0
+        F_loss = self.alpha * (1-pt)**self.gamma * bce
+
+        return F_loss.mean()
+
+    def forward(self, outputs, outputs_diff, targets, targets_diff):
+        """
+        Compute the combined loss for the first timepoint (tp1) and change segmentation masks (diff).
+        """
+
+        loss1 = self.focalloss(outputs, targets)
+        loss2 = self.focalloss(outputs_diff, targets_diff)
+
+        loss = loss1 + loss2
+
+        return loss, loss1, loss2
+
 
 class StructureLoss(nn.Module):
     def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3):
@@ -20,7 +58,7 @@ class StructureLoss(nn.Module):
         pred = pred.squeeze(1).float()
 
         # Compute the weighted mask using average pooling
-        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
+        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=15, stride=1, padding=15) - mask)
         
         # Binary cross-entropy with logits, weighted by weit
         wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
@@ -37,7 +75,7 @@ class StructureLoss(nn.Module):
         dice = 1 - (2 * inter + epsilon) / (union + inter + epsilon)
 
         # Return the combined loss
-        return (wbce + dice).mean()
+        return wbce + dice
 
     def forward(self, outputs, outputs_diff, targets, targets_diff):
         """
@@ -49,87 +87,55 @@ class StructureLoss(nn.Module):
 
         loss = self.a*loss1 + (1-self.a)*loss2
 
-        return loss, loss1, loss2
-
-
-class DiceBCELoss(nn.Module):
-    def __init__(self, epsilon=1e-6, kernel_size=31, stride=1, padding=15):
-        """
-        Initializes the DiceBCELoss class.
-        Parameters:
-            epsilon (float): A small value to prevent division by zero.
-            kernel_size (int): The kernel size for average pooling.
-            stride (int): The stride for average pooling.
-            padding (int): The padding for average pooling.
-        """
-        super(DiceBCELoss, self).__init__()
-        self.epsilon = epsilon
-        self.kernel_size = kernel_size
-        self.stride = stride
-        self.padding = padding
-
-    def forward(self, pred, mask):
-        """
-        Compute the weighted Dice BCE loss for a given prediction and mask.
-        Parameters:
-            pred (torch.Tensor): Predicted logits with shape (batch_size, channels, height, width).
-            mask (torch.Tensor): Ground truth mask with shape (batch_size, channels, height, width).
-        Returns:
-            torch.Tensor: The computed loss value.
-        """
-        mask = mask.squeeze(2).float()
-        pred = pred.squeeze(2).float()
-
-        # Compute the weighted mask using average pooling
-        weit = 1 + 5 * torch.abs(
-            F.avg_pool2d(mask, kernel_size=self.kernel_size, stride=self.stride, padding=self.padding) - mask
-        )
-
-        # Binary cross-entropy with logits, weighted by weit
-        wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
-        wbce = (weit * wbce).sum(dim=(2, 3)) / weit.sum(dim=(2, 3))
-
-        # Sigmoid activation to get predicted probabilities
-        pred = torch.sigmoid(pred)
-
-        # Compute intersection and union for IoU calculation
-        inter = ((pred * mask) * weit).sum(dim=(2, 3))
-        union = ((pred + mask) * weit).sum(dim=(2, 3))
-
-        # Calculate weighted Dice coefficient
-        dice = 1 - (2 * inter + self.epsilon) / (union + inter + self.epsilon)
-
-        # Return the combined loss
-        return (wbce + dice).mean()
-
-        
+        return loss, loss1, loss2        
         
 
 class StructureLoss3D(nn.Module):
-    def __init__(self, epsilon=1e-6):
+    def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3):
         super(StructureLoss3D, self).__init__()
         self.epsilon = epsilon
+        self.min_size = min_size
+        self.kernel_size = kernel_size
+        self.a = 0.5
 
-    def forward(self, pred, mask):
-        # Apply average pooling in 3D and compute the weight map
+    def dicebceloss(self, pred, mask, epsilon=1e-6):
+        """
+        Compute the weighted Dice BCE loss for a given prediction and mask.
+        """
+        mask = mask.float()
+        pred = pred.float()
+
+        # Compute the weighted mask using average pooling
         weit = 1 + 5 * torch.abs(F.avg_pool3d(mask, kernel_size=31, stride=1, padding=15) - mask)
         
         # Binary cross-entropy with logits, weighted by weit
         wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
-        wbce = (weit * wbce).sum(dim=(2, 3, 4)) / weit.sum(dim=(2, 3, 4))
+        #wbce = (weit * wbce).sum(dim=(2,3,4)) / weit.sum(dim=(2,3,4))
 
-        # Sigmoid activation to get predicted probabilities
-        pred = torch.sigmoid(pred)
+        # # Sigmoid activation to get predicted probabilities
+        # pred = torch.sigmoid(pred)
         
-        # Compute intersection and union for IoU calculation in 3D
-        inter = ((pred * mask) * weit).sum(dim=(2, 3, 4))
-        union = ((pred + mask) * weit).sum(dim=(2, 3, 4))
+        # # Compute intersection and union for dice calculation
+        # inter = ((pred * mask) * weit).sum(dim=(2,3,4))
+        # union = ((pred + mask) * weit).sum(dim=(2,3,4))
         
-        # Calculate weighted Dice coefficient
-        dice = 1 - (2 * inter + self.epsilon) / (union + inter + self.epsilon)
+        # # Calculate weighted Dice coefficient
+        # dice = 1 - (2 * inter + epsilon) / (union + inter + epsilon)
 
         # Return the combined loss
-        return (wbce + dice).mean()
+        return (wbce).mean()
+
+    def forward(self, outputs, targets):
+        """
+        Compute the combined loss for the first timepoint (tp1) and change segmentation masks (diff).
+        """
+
+        loss1 = self.dicebceloss(outputs, targets)
+        #loss2 = self.dicebceloss(outputs_diff, targets_diff)
+
+        #loss = self.a*loss1 + (1-self.a)*loss2
+
+        return loss1
 
 def mask_iou(pred, target, averaged=True):
     """

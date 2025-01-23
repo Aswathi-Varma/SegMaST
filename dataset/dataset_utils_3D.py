@@ -8,8 +8,8 @@ import nibabel as nib
 import numpy as np
 
 class Modalities(Enum):
-    FLAIR = 'FLAIR'
-    T2 = 'T2'
+    FLAIR = 'F2'
+    T1 = 'T1'
 
 
 class Phase(Enum):
@@ -96,9 +96,9 @@ def create_folders(data, label, timestep_path, modality=None):
 
     #save npy files
     if modality is not None:
-        np.save(os.path.join(timestep_path, f'img_{modality}.npy'), np.array(data))
+        np.save(os.path.join(timestep_path, f'img_{modality}.npy'), np.array(data, dtype=np.float32))
     else:
-        np.save(os.path.join(timestep_path, 'img.npy'), np.array(data))
+        np.save(os.path.join(timestep_path, 'img.npy'), np.array(data, dtype=np.float32))
     if label is not None:
         np.save(os.path.join(timestep_path, f'lbl_{modality}.npy'), np.array(label))
 
@@ -129,11 +129,19 @@ def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
             create_folders(np.array(data), timestep_path = os.path.join(patient_path, base_path, str(timestep)), label = None)
             label_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK.nii.gz'
             if os.path.exists(label_path):
-                transformed_labels = pad_to_largest_dimension(label_path)
+                transformed_labels = pad_to_largest_dimension(label_path, label=True)
             else:
-                transformed_labels = np.zeros(normalized_data.shape)
+                raise ValueError(f'Label file not found for {patient}_{timestep}')
             # Save label
-            np.save(os.path.join(patient_path, base_path, str(timestep), 'label.npy'), np.array(transformed_labels))
+            np.save(os.path.join(patient_path, base_path, str(timestep), 'label.npy'), np.array(transformed_labels, dtype=np.float32))
+
+            label_diff_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK-DIFF.nii.gz'
+            if os.path.exists(label_diff_path):
+                transformed_labels_diff = pad_to_largest_dimension(label_diff_path, label=True)
+            else:
+                transformed_labels_diff = np.zeros(transformed_labels.shape)
+            # Save label
+            np.save(os.path.join(patient_path, base_path, str(timestep), 'label_diff.npy'), np.array(transformed_labels_diff, dtype=np.float32))
 
 
 def get_padding(max_dim, dim):
@@ -141,15 +149,18 @@ def get_padding(max_dim, dim):
     pad_after = max_dim - dim - pad_before
     return (pad_before, pad_after)
 
-def pad_to_largest_dimension(data_path):
+def pad_to_largest_dimension(data_path, label = False):
     # Load the NIfTI file
     data = nib.load(data_path).get_fdata()
+
+    if label:
+        data[data > 0] = 1
     
     # Get the dimensions of the data
     x_dim, y_dim, z_dim = data.shape
     
     # Find the largest dimension
-    max_dim = 256
+    max_dim = 240
     
     # Calculate the padding required for each axis to center the data
     x_pad_before = (max_dim - x_dim) // 2
@@ -272,16 +283,14 @@ def retrieve_paths_longitudinal3D(patient_paths):
             continue
 
         patient = patient_path.split(os.sep)[-2]
-        timepoints = [tp for tp in os.listdir(patient_path) if os.path.isdir(os.path.join(patient_path, tp)) and tp.startswith('T')]
-        timepoints.sort()  # Ensure timepoints are in order
-
+        # Get sorted list of timepoints
+        timepoints = sorted(filter(lambda x: os.path.isdir(os.path.join(patient_path, x)), os.listdir(patient_path)))
         full_timepoint_paths = [os.path.join(patient_path, tp) for tp in timepoints]
 
         if len(full_timepoint_paths) >= 2:
-            for i in range(len(full_timepoint_paths)):
-                for j in range(i + 1, len(full_timepoint_paths)):
-                    pair_key = f"{patient}_T{i+1}_T{j+1}"
-                    data_dir_paths[pair_key] = (full_timepoint_paths[i], full_timepoint_paths[j])
+            for i in range(len(full_timepoint_paths) - 1):  # Only up to the second-to-last timepoint
+                pair_key = f"{patient}_T{i+1}_T{i+2}"
+                data_dir_paths[pair_key] = (full_timepoint_paths[i], full_timepoint_paths[i+1])
 
     return data_dir_paths
 

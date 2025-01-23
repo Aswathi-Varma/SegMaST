@@ -2,7 +2,7 @@ import torch
 import numpy as np
 from scipy.ndimage import label
 
-def postprocessing(mask_np, min_volume=10):
+def postprocessing(mask_np, min_volume=27):
     """
     Removes all connected components from the binary mask with volume (number of voxels) < min_volume.
     

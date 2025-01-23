@@ -1,6 +1,56 @@
 from scipy.ndimage import label
 import torch.nn as nn
 import torch
+from sklearn.metrics import mean_squared_error
+import numpy as np 
+
+class RootMeanSquaredError(nn.Module):
+    def __init__(self):
+        super(RootMeanSquaredError, self).__init__()
+    
+    def forward(self, predictions, targets):
+        """
+        Compute Mean Squared Error.
+
+        Args:
+            predictions (torch.Tensor): Model output tensor of shape (b, h, w, d).
+            targets (torch.Tensor): Ground truth tensor of shape (b, h, w, d).
+        
+        Returns:
+            torch.Tensor: Scalar tensor representing the mean squared error.
+        """
+        if predictions.shape != targets.shape:
+            raise ValueError(f"Shape mismatch: predictions shape {predictions.shape}, targets shape {targets.shape}")
+        
+        # Convert to float for computation
+        predictions = predictions.float()
+        targets = targets.float()
+        
+        # Compute Mean Squared Error
+        mse = torch.mean((predictions - targets) ** 2)
+        
+        # Compute RMSE
+        rmse = torch.sqrt(mse)
+        
+        return rmse
+
+class DiceScore3D(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(DiceScore3D, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        
+        preds = preds.float()
+        targets = targets.float()
+
+        intersection = (preds * targets).sum(dim=(2, 3, 4))
+        union = preds.sum(dim=(2, 3, 4)) + targets.sum(dim=(2, 3, 4))
+
+        dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
+        dice_score = dice.mean()
+
+        return dice_score
 
 class DiceScore(nn.Module):
     def __init__(self, epsilon=1e-6):
@@ -38,7 +88,7 @@ class EvalDiceScore(nn.Module):
             print("All targets are empty")
             
         # Compute intersection and union for Dice calculation
-        intersection = (preds * targets).sum(dim=(1, 2, 3))  # Sum over H, W dimensions
+        intersection = (preds * targets).sum(dim=(1, 2, 3))  # Sum over H, W, D dimensions
         union = preds.sum(dim=(1, 2, 3)) + targets.sum(dim=(1, 2, 3))
 
         # Calculate Dice score

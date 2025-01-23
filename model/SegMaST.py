@@ -257,6 +257,7 @@ class SegMaST(nn.Module):
         self.encoder = mamba_block(backbone, in_chans, dims=feat_size,
                               )
         self.decoder = backbone.decode_head
+        self.decoder.batch_norm = nn.InstanceNorm2d(hidden_size)
 
         self.out = nn.Conv2d(hidden_size, num_classes, kernel_size=1)
         self.out_diff = nn.Conv2d(hidden_size, num_classes, kernel_size=1)

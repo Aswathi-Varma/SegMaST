@@ -34,32 +34,36 @@ class DatasetSeg(Dataset):
                 # Load static 3D image and label
                 img_path = os.path.join(self.data_dir_paths[idx], 'img.npy')
                 lbl_path = os.path.join(self.data_dir_paths[idx], 'label.npy')
+                lbl_diff_path = os.path.join(self.data_dir_paths[idx], 'label_diff.npy')
                 x = torch.as_tensor(np.load(img_path))
-                label = torch.as_tensor(np.load(lbl_path), dtype=torch.int32)
+                label = torch.as_tensor(np.load(lbl_path), dtype=torch.int64)
+                label_diff = torch.as_tensor(np.load(lbl_diff_path), dtype=torch.int64)
 
         elif self.mode == Mode.LONGITUDINAL:
                 # Load longitudinal 3D images and labels across timepoints
-                for tp_path in self.data_dir_paths[idx]:
+                for tp_idx, tp_path in enumerate(self.data_dir_paths[idx]):
                     img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
-                    lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64).unsqueeze(0)
+                    
+                    if tp_idx == 0:  # First timepoint
+                        lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64).unsqueeze(0)
+                    elif tp_idx == 1:  # Second timepoint
+                        lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64).unsqueeze(0)
+                    
                     x.append(img)
-                    labels.append(lbl)
 
                 # Concatenate x and labels along 1st dimension
-                x = torch.cat(x, dim=0)
-                label = torch.cat(labels, dim=0)
-
+                x = torch.cat(x, dim=0).to(torch.float32)
         else:
                 raise ValueError("Invalid mode")
 
         # Apply optional transformations
-        if self.transforms is not None:
-            transformed = self.transforms({"image": x, "label": label})
-            x, label = transformed["image"], transformed["label"]
+        # if self.transforms is not None:
+        #     transformed = self.transforms({"image": x, "label": label})
+        #     x, label = transformed["image"], transformed["label"]
 
         # Normalize data and return
-        x = self._normalize_data(x.clone())
-        return x, label
+        #x = self._normalize_data(x.clone())
+        return x, lbl, lbl_diff
 
 
 
