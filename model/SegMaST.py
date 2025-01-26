@@ -226,10 +226,10 @@ class SegMaST(nn.Module):
         in_chans=3,
         num_classes=1,
         depths=[2, 2, 2, 2],
-        feat_size=[32, 64, 160, 256],
+        feat_size=[64, 128, 320, 512],
         drop_path_rate=0,
         layer_scale_init_value=1e-6,
-        hidden_size: int = 256,
+        hidden_size: int = 768,
         norm_name = "instance",
         conv_block: bool = True,
         res_block: bool = True,
@@ -249,10 +249,10 @@ class SegMaST(nn.Module):
 
         self.spatial_dims = spatial_dims
 
-        backbone = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b0-finetuned-ade-512-512")
+        backbone = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b2-finetuned-ade-512-512")
 
         # modify backbone input channels
-        backbone.segformer.encoder.patch_embeddings[0].proj = nn.Conv2d(in_chans, 32, kernel_size=(7, 7), stride=(4, 4), padding=(3, 3)) 
+        backbone.segformer.encoder.patch_embeddings[0].proj = nn.Conv2d(in_chans, self.feat_size[0], kernel_size=(7, 7), stride=(4, 4), padding=(3, 3)) 
         
         self.encoder = mamba_block(backbone, in_chans, dims=feat_size,
                               )

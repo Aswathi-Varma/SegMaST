@@ -21,10 +21,11 @@ from torchmetrics.classification import BinaryPrecision, BinaryRecall
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
 import utils.lr_sched as lr_sched
-from utils.vivim_loss import StructureLoss
+from utils.vivim_loss import StructureLoss, DualLoss
 from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, DiceScore
 from utils.processing import postprocessing
 from monai.networks.nets import UNet
+from timm.optim import optim_factory
 
 sys.stdout = open("output.log", "w")
 
@@ -62,7 +63,7 @@ def get_args_parser():
     parser.add_argument(
         "--lr",
         type=float,
-        default=1e-4,
+        default=1e-3,
         metavar="LR",
         help="learning rate (absolute lr)",
     )
@@ -85,13 +86,6 @@ def get_args_parser():
         "--device", default="cuda:0", help="device to use for training / testing"
     )
     parser.add_argument("--seed", default=42, type=int)
-
-    parser.add_argument(
-        "--layer_decay",
-        type=float,
-        default=0.75,
-        help="layer-wise lr decay from ELECTRA/BEiT",
-    )
     parser.add_argument(
         "--clip_grad",
         type=float,
@@ -126,6 +120,12 @@ def get_args_parser():
         "--log_dir",
         default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir",
         help="path where to save",
+    )
+    parser.add_argument(
+        "--weight_decay",
+        default=0.05,
+        type=float,
+        help="weight decay (default: 1e-4)",
     )
 
     # Distributed
@@ -329,7 +329,7 @@ def train_one_epoch(
         targets = targets.to(device, non_blocking=True)
         targets_diff = targets_diff.to(device, non_blocking=True)
 
-        with torch.cuda.amp.autocast():
+        with torch.cuda.amp.autocast(enabled=False):
             if args.model_type == "SegMaST":
                 outputs, outputs_diff = model(samples)
             else:
@@ -364,7 +364,7 @@ def train_one_epoch(
             optimizer.zero_grad()
 
         torch.cuda.synchronize()
-
+        
         metric_logger.update(loss=loss_value, loss1=loss1_value, loss2=loss2_value)
         min_lr = 10.0
         max_lr = 0.0
@@ -387,7 +387,9 @@ def train_one_epoch(
             log_writer.add_scalar("loss2", loss2_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
+        del samples, targets, targets_diff
         sys.stdout.flush()
+        torch.cuda.empty_cache()
 
     # gather the stats from all processes
     metric_logger.synchronize_between_processes()
@@ -406,7 +408,7 @@ def evaluate(data_loader, model, device, model_type):
     precision_metric = BinaryPrecision().to(device)
     recall_metric = BinaryRecall().to(device)
 
-    # Loss criterion using your custom StructureLoss
+    # Loss criterion using custom loss
     criterion = StructureLoss().to(device)
 
     metric_logger = misc.MetricLogger(delimiter="  ")
@@ -416,10 +418,10 @@ def evaluate(data_loader, model, device, model_type):
     model.eval()
 
     # Initialize tensors for accumulated outputs (move to CPU after the loop)
-    outGT = []
-    outPRED = []
-    outGT_diff = []
-    outPRED_diff = []
+    outGT = torch.FloatTensor().to(device)
+    outPRED = torch.FloatTensor().to(device)
+    outGT_diff = torch.FloatTensor().to(device)
+    outPRED_diff = torch.FloatTensor().to(device)
 
     for batch in metric_logger.log_every(data_loader, 10, header):
         images, target, target_diff = batch
@@ -442,25 +444,20 @@ def evaluate(data_loader, model, device, model_type):
 
             loss, loss1, loss2 = criterion(output, output_diff, target, target_diff)
 
-        # Threshold output to obtain binary predictions
+        
+        # Compute output to binary mask
         output = torch.sigmoid(output) > 0.5
         output_diff = torch.sigmoid(output_diff) > 0.5
 
         # Append results for metrics calculation later
-        outPRED.append(output.int())
-        outGT.append(target.int())
-        outPRED_diff.append(output_diff.int())
-        outGT_diff.append(target_diff.int())
+        outPRED = torch.cat((outPRED, output), 0)
+        outGT = torch.cat((outGT, target), 0)
+        outPRED_diff = torch.cat((outPRED_diff, output_diff), 0)
+        outGT_diff = torch.cat((outGT_diff, target_diff), 0)
 
         # Update loss logger
         metric_logger.update(loss=loss.item(), loss1=loss1.item(), loss2=loss2.item())
         sys.stdout.flush()
-
-    # Stack results at the end to avoid memory build-up during the loop
-    outPRED = torch.cat(outPRED, 0).cpu()
-    outGT = torch.cat(outGT, 0).cpu()
-    outPRED_diff = torch.cat(outPRED_diff, 0).cpu()
-    outGT_diff = torch.cat(outGT_diff, 0).cpu()
 
     # Compute metrics on the accumulated predictions and targets
     dice_score = dice_metric(outPRED, outGT)
@@ -477,6 +474,8 @@ def evaluate(data_loader, model, device, model_type):
 
     # Synchronize metrics across processes if using distributed training
     metric_logger.synchronize_between_processes()
+
+    del outGT, outPRED, outGT_diff, outPRED_diff
 
     # Return a dictionary of average metrics
     return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
@@ -859,7 +858,9 @@ def main(args):
 
         # Define model, optimizer, loss function, and scaler
         model = get_network(args).to(device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+        param_groups = optim_factory.add_weight_decay(model, args.weight_decay)
+        optimizer = torch.optim.AdamW(param_groups, lr=args.lr, betas=(0.9, 0.95))
+        print(optimizer)
         criterion = StructureLoss().to(device)
         loss_scaler = NativeScaler()
 
@@ -1072,6 +1073,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    # wandb.init(project="longseg", name="SegMaST_2/3_1/3_loss_wt1", group="test", config=args, sync_tensorboard=True)
+    # wandb.init(project="longseg", name="SegMaST_b2_bce", group="test", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()
