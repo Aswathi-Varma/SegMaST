@@ -1,7 +1,7 @@
 from scipy.ndimage import label
 import torch.nn as nn
 import torch
-from sklearn.metrics import mean_squared_error
+from sklearn.metrics import f1_score
 import numpy as np 
 
 class RootMeanSquaredError(nn.Module):
@@ -60,6 +60,10 @@ class DiceScore(nn.Module):
     def forward(self, preds, targets):
         preds = preds.squeeze(1).float()
         targets = targets.squeeze(1).float()
+
+        # count non-zero elements
+        count_preds = torch.count_nonzero(preds)
+        count_targets = torch.count_nonzero(targets)
         
         intersection = (preds * targets).sum(dim=(2, 3))
         union = preds.sum(dim=(2, 3)) + targets.sum(dim=(2, 3))

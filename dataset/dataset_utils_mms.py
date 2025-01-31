@@ -87,8 +87,8 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     return _data_dir_paths, fully_non_zero_pairs, additional_pairs
 
 def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x, root_dir, fold):
-    ratio = 5
-    percentage_from_both_zero = 0.01
+    ratio = 2
+    percentage_from_both_zero = 0.05
     additional_pairs = []
     # Step 1: Categorize pairs
     fully_non_zero_pairs = [

@@ -140,7 +140,7 @@ def get_args_parser():
 
     # Dataset parameters
     parser.add_argument(
-        "--nb_classes", default=1, type=int, help="number of the classification types"
+        "--nb_classes", default=2, type=int, help="number of the classification types"
     )
     parser.add_argument(
         "--data_dir",
@@ -446,8 +446,8 @@ def evaluate(data_loader, model, device, model_type):
 
         
         # Compute output to binary mask
-        output = torch.sigmoid(output) > 0.5
-        output_diff = torch.sigmoid(output_diff) > 0.5
+        output = torch.argmax(output, dim=2)
+        output_diff = torch.argmax(output_diff, dim=2)
 
         # Append results for metrics calculation later
         outPRED = torch.cat((outPRED, output), 0)
@@ -531,10 +531,8 @@ def evaluate_test(data_loader, model, device, model_type):
                 target, target_diff = target.unsqueeze(1), target_diff.unsqueeze(1)
 
             # output to probability
-            output = torch.sigmoid(output)
-            output = (output > 0.5).int()
-            output_diff = torch.sigmoid(output_diff)
-            output_diff = (output_diff > 0.5).int()
+            output = torch.argmax(output, dim=2)
+            output_diff = torch.argmax(output_diff, dim=2)
             target = target.int()
 
             for slice_output, slice_output_diff, slice_target, slice_target_diff in zip(
@@ -1073,6 +1071,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    # wandb.init(project="longseg", name="SegMaST_b2_bce", group="test", config=args, sync_tensorboard=True)
+    wandb.init(project="longseg", name="SegMaST_b2_dbce_multi", group="test", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

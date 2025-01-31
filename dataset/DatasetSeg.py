@@ -58,11 +58,11 @@ class DatasetSeg(Dataset):
 
                     # Load label_diff exepct for the first timepoint
                     if tp_idx > 0 and label_diff is None:
-                        label_diff = torch.as_tensor(f['label_diff'][()]).unsqueeze(0)
+                        label_diff = torch.as_tensor(f['label_diff'][()])
 
                     # Load label for the first timepoint only
                     if label is None:
-                        label = torch.as_tensor(f['label'][()]).unsqueeze(0)
+                        label = torch.as_tensor(f['label'][()])
 
             # Stack modalities for the current timepoint
             tp_data = torch.as_tensor(np.stack(tp_data, axis=0))
@@ -73,6 +73,10 @@ class DatasetSeg(Dataset):
         x = torch.cat(x_list, dim=0).squeeze()  # Shape: [n * c, h, w]
         diff_mask = torch.cat(diff_list, dim=0)  # Shape: [n-1, h, w]
 
+        # One-hot encode the label
+        label = torch.nn.functional.one_hot(label.long(), num_classes=2).permute(2, 0, 1)
+        diff_mask = torch.nn.functional.one_hot(diff_mask.long(), num_classes=2).permute(2, 0, 1)
+
         # # Apply transforms if available
         # if self.transforms:
         #     transformed = self.transforms({"image": x, "label": label})
@@ -81,7 +85,8 @@ class DatasetSeg(Dataset):
         # Separate timepoints and modalities if `sep_times` is True
         if self.sep_times:
             x = rearrange(x, '(n c) h w -> n c h w', c=c)
-            diff_mask = rearrange(diff_mask, '(n c) h w -> n c h w', c=1)
+            #diff_mask = rearrange(diff_mask, '(n c) h w -> n c h w', c=1)
+            diff_mask = diff_mask.unsqueeze(0)
             label = label.unsqueeze(0)
 
         # Normalize data

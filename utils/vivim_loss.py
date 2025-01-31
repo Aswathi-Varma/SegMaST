@@ -3,6 +3,73 @@ import torch.nn.functional as F
 from torch import nn
 #from torchvision.ops import sigmoid_focal_loss as focal_loss
 
+class DualLoss(nn.Module):
+    def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3, alpha=0.7, beta=0.3, tversky_weight=0.5):
+        super(DualLoss, self).__init__()
+        self.epsilon = epsilon
+        self.min_size = min_size
+        self.kernel_size = kernel_size
+        self.alpha = alpha  # Weight for false positives in Tversky loss
+        self.beta = beta    # Weight for false negatives in Tversky loss
+        self.tversky_weight = tversky_weight  # Weight for Tversky loss in compound loss
+        self.bce_weight = 1 - tversky_weight  # Weight for BCE loss in compound loss
+
+    def dicebceloss(self, pred, mask, epsilon=1e-6):
+        """
+        Compute the weighted Dice BCE loss for a given prediction and mask.
+        """
+        mask = mask.squeeze(1).float()
+        pred = pred.squeeze(1).float()
+
+        # Compute the weighted mask using average pooling
+        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
+        
+        # Binary cross-entropy with logits, weighted by weit
+        wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
+        wbce = (weit * wbce).sum(dim=(2, 3)) / weit.sum(dim=(2, 3))
+
+        return wbce.mean()
+
+    def tverskyloss(self, pred, mask, epsilon=1e-6):
+        """
+        Compute the Tversky loss for a given prediction and mask.
+        """
+        pred = torch.sigmoid(pred).squeeze(1).float()
+        mask = mask.squeeze(1).float()
+
+        # True positives, false positives, and false negatives
+        tp = (pred * mask).sum(dim=(2,3))
+        fp = ((1 - mask) * pred).sum(dim=(2,3))
+        fn = (mask * (1 - pred)).sum(dim=(2,3))
+
+        # Tversky index
+        tversky = (tp + epsilon) / (tp + self.alpha * fp + self.beta * fn + epsilon)
+
+        # Tversky loss
+        return (1 - tversky).mean()
+
+    def compound_loss(self, pred, mask):
+        """
+        Combine Tversky loss and BCE loss into a compound loss.
+        """
+        bce = self.dicebceloss(pred, mask)
+        tversky = self.tverskyloss(pred, mask)
+        return self.bce_weight * bce + self.tversky_weight * tversky
+
+    def forward(self, outputs, outputs_diff, targets, targets_diff):
+        """
+        Compute the combined loss for the first timepoint (tp1) and change segmentation masks (diff).
+        """
+        # Compound loss for each output
+        loss1 = self.compound_loss(outputs, targets)
+        loss2 = self.compound_loss(outputs_diff, targets_diff)
+
+        # Total loss
+        loss = loss1 + loss2
+
+        return loss, loss1, loss2
+
+
 class FocalLoss(nn.Module):
     def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3):
         super(FocalLoss, self).__init__()
@@ -58,14 +125,14 @@ class StructureLoss(nn.Module):
         pred = pred.squeeze(1).float()
 
         # Compute the weighted mask using average pooling
-        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=15, stride=1, padding=15) - mask)
+        weit = 1 + 5 * torch.abs(F.avg_pool2d(mask, kernel_size=31, stride=1, padding=15) - mask)
         
         # Binary cross-entropy with logits, weighted by weit
         wbce = F.binary_cross_entropy_with_logits(pred, mask, reduction='none')
         wbce = (weit * wbce).sum(dim=(2,3)) / weit.sum(dim=(2,3))
 
         # Sigmoid activation to get predicted probabilities
-        pred = torch.sigmoid(pred)
+        pred = torch.softmax(pred, dim=1)
         
         # Compute intersection and union for dice calculation
         inter = ((pred * mask) * weit).sum(dim=(2,3))
@@ -74,9 +141,8 @@ class StructureLoss(nn.Module):
         # Calculate weighted Dice coefficient
         dice = 1 - (2 * inter + epsilon) / (union + inter + epsilon)
 
-        # Return the combined loss
-        return wbce + dice
-
+        #Return the combined loss
+        return (dice + wbce).mean()
     def forward(self, outputs, outputs_diff, targets, targets_diff):
         """
         Compute the combined loss for the first timepoint (tp1) and change segmentation masks (diff).
@@ -85,7 +151,7 @@ class StructureLoss(nn.Module):
         loss1 = self.dicebceloss(outputs, targets)
         loss2 = self.dicebceloss(outputs_diff, targets_diff)
 
-        loss = self.a*loss1 + (1-self.a)*loss2
+        loss = loss1 + loss2
 
         return loss, loss1, loss2        
         

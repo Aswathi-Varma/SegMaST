@@ -45,9 +45,9 @@ class DatasetSeg(Dataset):
                     img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
                     
                     if tp_idx == 0:  # First timepoint
-                        lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64).unsqueeze(0)
+                        lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64)
                     elif tp_idx == 1:  # Second timepoint
-                        lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64).unsqueeze(0)
+                        lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64)
                     
                     x.append(img)
 
@@ -55,14 +55,15 @@ class DatasetSeg(Dataset):
                 x = torch.cat(x, dim=0).to(torch.float32)
         else:
                 raise ValueError("Invalid mode")
-
+        lbl = torch.nn.functional.one_hot(lbl, num_classes=2).permute(3, 0, 1, 2).float()
         # Apply optional transformations
-        # if self.transforms is not None:
-        #     transformed = self.transforms({"image": x, "label": label})
-        #     x, label = transformed["image"], transformed["label"]
+        if self.transforms is not None:
+            transformed = self.transforms({"image": x, "label": lbl})
+            x, lbl = transformed["image"], transformed["label"]
 
         # Normalize data and return
-        #x = self._normalize_data(x.clone())
+        x = self._normalize_data(x.clone())
+
         return x, lbl, lbl_diff
 
 
