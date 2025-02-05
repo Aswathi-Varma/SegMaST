@@ -1,6 +1,6 @@
 from transformers import SegformerForSemanticSegmentation
 import torch.nn as nn
-import torch.nn.functional as F
+import torch
 
 class SegFormer(nn.Module):
     def __init__(
@@ -13,36 +13,34 @@ class SegFormer(nn.Module):
 
         self.hidden_size = hidden_size
         self.in_chans = in_chans
-        self.out_chans = num_classes
+        self.num_classes = 2
 
         # Load SegFormer pre-trained model
-        backbone = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b0-finetuned-ade-512-512")
-        backbone.segformer.encoder.patch_embeddings[0].proj = nn.Conv2d(in_chans, 32, kernel_size=(7, 7), stride=(4, 4), padding=(3, 3))
-        backbone.decode_head.classifier = nn.Conv2d(hidden_size, num_classes, kernel_size=1)
+        backbone = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b1-finetuned-ade-512-512")
+        backbone.segformer.encoder.patch_embeddings[0].proj = nn.Conv2d(in_chans, 64, kernel_size=(7, 7), stride=(4, 4), padding=(3, 3))
+        
+        # Remove the existing classifier head
+        backbone.decode_head.classifier = nn.Identity()
+        
+        # Define two separate segmentation heads
+        self.segmentation_head_1 = nn.Conv2d(hidden_size, num_classes, kernel_size=1)
+        self.segmentation_head_2 = nn.Conv2d(hidden_size, num_classes, kernel_size=1)
 
-        # # Ensure all parameters require gradients
-        # for param in backbone.parameters():
-        #     param.requires_grad = True
-
-        # Assign to your class or use it directly
         self.backbone = backbone
+    
+    def forward(self, x):
+        b, c, h, w = x.size()
+        hidden_states = self.backbone(x)
+        features = hidden_states.logits  # Extract features
+        
+        logits = self.segmentation_head_1(features)  # First segmentation output
+        logits_diff = self.segmentation_head_2(features)  # Second segmentation output
 
-    def forward(self, x_in):
-        bz, nc, h, w = x_in.shape
-        outs = self.backbone(x_in)["logits"]
-        # upsampled_outs = nn.functional.interpolate(
-        #         outs, size=(h,w), mode="bilinear", align_corners=False
-        #     ).reshape(bz, self.out_chans, h, w)
-
-
-        # Calculate padding for each dimension
-        padding_height = (240 - 60) // 2  # Padding needed on height (before and after)
-        padding_width = (240 - 60) // 2   # Padding needed on width (before and after)
-
-        # Ensure even padding for both sides
-        padding = (padding_width, padding_width, padding_height, padding_height)
-
-        # Pad the tensor
-        padded_tensor = F.pad(outs, padding, mode='constant', value=0)
-
-        return padded_tensor
+        upsampled_logits = nn.functional.interpolate(
+                logits, size=(h,w), mode="bilinear", align_corners=True
+            ).reshape(b, 1, self.num_classes, h, w)
+        upsampled_logits_diff = nn.functional.interpolate(
+                logits_diff, size=(h,w), mode="bilinear", align_corners=True
+            ).reshape(b, 1, self.num_classes, h, w)
+        
+        return upsampled_logits, upsampled_logits_diff

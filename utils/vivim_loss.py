@@ -1,8 +1,82 @@
 import torch
 import torch.nn.functional as F
 from torch import nn
-#from torchvision.ops import sigmoid_focal_loss as focal_loss
+from monai.losses import DiceFocalLoss
 
+class SimpleDiceFocalLoss(nn.Module):
+    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):
+        """
+        Custom Dice-Focal Loss for models with two output heads.
+        
+        Args:
+            include_background (bool): Whether to include background class in loss computation.
+            softmax (bool): Whether to apply softmax.
+            reduction (str): Reduction type ('none' for sample-wise computation).
+            device (str): Device to run the loss function on.
+        """
+        super(SimpleDiceFocalLoss, self).__init__()
+        self.dice_focal_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='mean').to(device)
+
+    def forward(self, output, output_diff, target, target_diff):
+        output, output_diff = output.squeeze(), output_diff.squeeze()
+        target, target_diff = target.squeeze(), target_diff.squeeze()
+
+        loss1 = self.dice_focal_loss(output, target)
+        loss2 = self.dice_focal_loss(output_diff, target_diff)
+        
+        total_loss = loss1 + loss2
+        return total_loss, loss1, loss2
+
+class CustomDiceFocalLoss(nn.Module):
+    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=10):
+        """
+        Custom Dice-Focal Loss for models with two output heads.
+        
+        Args:
+            include_background (bool): Whether to include background class in loss computation.
+            softmax (bool): Whether to apply softmax.
+            reduction (str): Reduction type ('none' for sample-wise computation).
+            device (str): Device to run the loss function on.
+            num_zero (int): Number of zero-loss elements to retain in loss2.
+        """
+        super(CustomDiceFocalLoss, self).__init__()
+        self.dice_focal_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
+        self.num_zero = num_zero
+
+    def forward(self, output, output_diff, target, target_diff):
+        output = output.squeeze()
+        output_diff = output_diff.squeeze()
+        target = target.squeeze()
+        target_diff = target_diff.squeeze()
+
+        loss1 = self.dice_focal_loss(output, target)  # Shape: [batch_size, ...]
+        loss2 = self.dice_focal_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
+
+        # Convert one-hot target_diff to class indices
+        target_diff_indices = torch.argmax(target_diff, dim=1, keepdim=True)  # Shape: [batch_size, 1, h, w]
+
+        # Compute sample-wise mask (True if target_diff has any nonzero value, else False)
+        mask = (target_diff_indices.sum(dim=(1, 2, 3)) > 0)  # Shape: [batch_size]
+
+        # Separate nonzero and zero elements
+        loss2_nonzero = loss2[mask]  # Loss values where target_diff has nonzero elements
+        loss2_zero = loss2[~mask]  # Loss values where target_diff is all zeros
+
+        # Retain `num_zero` elements from zero-loss samples (randomly selected)
+        if loss2_zero.numel() > self.num_zero:
+            zero_indices = torch.randperm(loss2_zero.shape[0])[:self.num_zero]
+            loss2_zero = loss2_zero[zero_indices]
+
+        # Combine filtered loss2 values
+        loss2_filtered = torch.cat([loss2_nonzero, loss2_zero], dim=0) if loss2_zero.numel() > 0 else loss2_nonzero
+
+        # Aggregate losses properly
+        total_loss = loss1.mean() + (loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0)
+
+        return total_loss, loss1.mean(), loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0
+
+
+    
 class DualLoss(nn.Module):
     def __init__(self, epsilon=1e-6, min_size=4, kernel_size=3, alpha=0.7, beta=0.3, tversky_weight=0.5):
         super(DualLoss, self).__init__()

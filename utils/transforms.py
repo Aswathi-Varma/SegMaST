@@ -25,6 +25,7 @@ from monai.transforms import (
     RandZoomd,
     SpatialCrop,
     EnsureTyped,
+    AsDiscrete
 )
 from monai.transforms.compose import MapTransform
 from monai.transforms.utils import generate_spatial_bounding_box
@@ -35,34 +36,34 @@ def get_task_transforms(mode):
     if mode == "train":
         other_transforms = [
             RandZoomd(
-                keys=["image", "label"],
+                keys=["image", "label_1", "label_2"],
                 min_zoom=0.9,
                 max_zoom=1.2,
-                mode=("trilinear", "nearest"),
-                align_corners=(True, None),
-                prob=0.15,
+                mode=("trilinear", "nearest", "nearest"),  # Nearest for segmentation masks
+                align_corners=(True, None, None),
+                prob=0.3,
             ),
-            RandGaussianNoised(keys=["image"], std=0.01, prob=0.15),
+            RandGaussianNoised(keys=["image"], std=0.01, prob=0.3),
             RandGaussianSmoothd(
                 keys=["image"],
                 sigma_x=(0.5, 1.15),
                 sigma_y=(0.5, 1.15),
                 sigma_z=(0.5, 1.15),
-                prob=0.15,
+                prob=0.2,
             ),
-            RandScaleIntensityd(keys=["image"], factors=0.3, prob=0.15),
-            RandFlipd(keys=["image", "label"], spatial_axis=0, prob=0.5),
-            RandFlipd(keys=["image", "label"], spatial_axis=1, prob=0.5),
+            RandScaleIntensityd(keys=["image"], factors=0.3, prob=0.3),
+            RandFlipd(keys=["image", "label_1", "label_2"], spatial_axis=0, prob=0.3),
+            RandFlipd(keys=["image", "label_1", "label_2"], spatial_axis=1, prob=0.3),
             ScaleIntensityRanged(keys=["image"], a_min=-1, a_max=1, b_min=0.0, b_max=1.0, clip=True),
             NormalizeIntensityd(keys=["image"], subtrahend=0.5, divisor=0.5),
-            RandRotate90d(keys=["image", "label"], prob=0.5, max_k=3),
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
-            EnsureTyped(keys=["image", "label"]),
+            RandRotate90d(keys=["image", "label_1", "label_2"], prob=0.3, max_k=3),
+            CastToTyped(keys=["image", "label_1", "label_2"], dtype=(np.float32, np.float32, np.float32)),
+            EnsureTyped(keys=["image", "label_1", "label_2"]),
         ]
     elif mode == "val":
         other_transforms = [
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
-            EnsureTyped(keys=["image", "label"]),
+            CastToTyped(keys=["image", "label_1", "label_2"], dtype=(np.float32, np.float32, np.float32)),
+            EnsureTyped(keys=["image", "label_1", "label_2"]),
         ]
     else:
         other_transforms = [
@@ -70,8 +71,8 @@ def get_task_transforms(mode):
             EnsureTyped(keys=["image"]),
         ]
 
-    all_transforms = other_transforms
-    return Compose(all_transforms)
+    return Compose(other_transforms)
+
 
 
 def resample_image(image, shape, anisotrophy_flag):

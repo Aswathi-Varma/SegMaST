@@ -2,7 +2,151 @@ from scipy.ndimage import label
 import torch.nn as nn
 import torch
 from sklearn.metrics import f1_score
-import numpy as np 
+import numpy as np
+
+class EvalDiceScore(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalDiceScore, self).__init__()
+        self.epsilon = epsilon  # Small value to avoid division by zero
+    
+    def forward(self, preds, targets):
+        """
+        Compute the Dice Similarity Coefficient (DSC).
+        
+        Args:
+            preds (Tensor): Predicted binary mask of shape (N, H, W, D).
+            targets (Tensor): Ground truth binary mask of shape (N, H, W, D).
+        
+        Returns:
+            Tensor: Average Dice score across the batch.
+        """
+
+        if (targets == 0).all():
+            print("Target is empty")
+
+        intersection = (preds * targets).sum(dim=(1, 2, 3))  # Sum over spatial dimensions
+        union = preds.sum(dim=(1, 2, 3)) + targets.sum(dim=(1, 2, 3))
+
+        dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
+        return dice.mean()
+
+
+class EvalPPV(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalPPV, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        """
+        Compute Positive Predictive Value (PPV).
+        
+        Args:
+            preds (Tensor): Predicted binary mask (N, H, W, D).
+            targets (Tensor): Ground truth binary mask (N, H, W, D).
+        
+        Returns:
+            Tensor: Average PPV across the batch.
+        """
+        TP = (preds * targets).sum(dim=(1, 2, 3))
+        FP = (preds * (1 - targets)).sum(dim=(1, 2, 3))
+
+        ppv = TP / (TP + FP + self.epsilon)
+        return ppv.mean()
+
+
+class EvalLTPR(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalLTPR, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        """
+        Compute Lesion True Positive Rate (LTPR).
+        
+        Args:
+            preds (Tensor): Predicted binary mask (N, H, W, D).
+            targets (Tensor): Ground truth binary mask (N, H, W, D).
+        
+        Returns:
+            Tensor: Average LTPR across the batch.
+        """
+        batch_size = preds.shape[0]
+        ltpr_list = []
+
+        for i in range(batch_size):
+            pred_np = preds[i].cpu().numpy()
+            target_np = targets[i].cpu().numpy()
+
+            labeled_gt, num_gt = label(target_np)
+            labeled_pred, _ = label(pred_np)
+
+            detected_lesions = sum(
+                1 for j in range(1, num_gt + 1) if (labeled_pred[labeled_gt == j] > 0).any()
+            )
+
+            ltpr = detected_lesions / (num_gt + self.epsilon)
+            ltpr_list.append(ltpr)
+
+        return torch.tensor(ltpr_list).mean()
+
+
+class EvalLFPR(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalLFPR, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        """
+        Compute Lesion False Positive Rate (LFPR).
+        
+        Args:
+            preds (Tensor): Predicted binary mask (N, H, W, D).
+            targets (Tensor): Ground truth binary mask (N, H, W, D).
+        
+        Returns:
+            Tensor: Average LFPR across the batch.
+        """
+        batch_size = preds.shape[0]
+        lfpr_list = []
+
+        for i in range(batch_size):
+            pred_np = preds[i].cpu().numpy()
+            target_np = targets[i].cpu().numpy()
+
+            labeled_gt, _ = label(target_np)
+            labeled_pred, num_pred = label(pred_np)
+
+            false_positive_lesions = sum(
+                1 for j in range(1, num_pred + 1) if not (labeled_gt[labeled_pred == j] > 0).any()
+            )
+
+            lfpr = false_positive_lesions / (num_pred + self.epsilon)
+            lfpr_list.append(lfpr)
+
+        return torch.tensor(lfpr_list).mean()
+
+
+class EvalVolumeDifference(nn.Module):
+    def __init__(self, epsilon=1e-6):
+        super(EvalVolumeDifference, self).__init__()
+        self.epsilon = epsilon
+
+    def forward(self, preds, targets):
+        """
+        Compute Volume Difference (VD).
+        
+        Args:
+            preds (Tensor): Predicted binary mask (N, H, W, D).
+            targets (Tensor): Ground truth binary mask (N, H, W, D).
+        
+        Returns:
+            Tensor: Average VD across the batch.
+        """
+        v_pred = preds.sum(dim=(1, 2, 3))
+        v_gt = targets.sum(dim=(1, 2, 3))
+
+        vd = torch.abs(v_pred - v_gt) / (v_gt + self.epsilon)
+        return vd.mean()
 
 class RootMeanSquaredError(nn.Module):
     def __init__(self):
@@ -70,35 +214,6 @@ class DiceScore(nn.Module):
 
         dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
         dice_score = dice.mean()
-
-        return dice_score
-
-
-class EvalDiceScore(nn.Module):
-    def __init__(self, epsilon=1e-6):
-        super(EvalDiceScore, self).__init__()
-        self.epsilon = epsilon  # Small value to avoid division by zero
-    
-    def forward(self, preds, targets):
-        """   
-        Args:
-            preds (Tensor): The predicted binary mask tensor with shape (N, H, W, D).
-            targets (Tensor): The ground truth binary mask tensor with shape (N, H, W, D).
-        
-        Returns:
-            Tensor: The computed Dice score.
-        """
-        if (targets == 0).all():
-            print("All targets are empty")
-            
-        # Compute intersection and union for Dice calculation
-        intersection = (preds * targets).sum(dim=(1, 2, 3))  # Sum over H, W, D dimensions
-        union = preds.sum(dim=(1, 2, 3)) + targets.sum(dim=(1, 2, 3))
-
-        # Calculate Dice score
-        dice = (2 * intersection + self.epsilon) / (union + self.epsilon)
-        dice_score = dice.mean()
-        # Return the average Dice score across the batch
 
         return dice_score
 
