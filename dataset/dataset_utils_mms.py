@@ -87,7 +87,7 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     return _data_dir_paths, fully_non_zero_pairs, additional_pairs
 
 def balance_non_zero_pairs(phase, data_dir_paths, non_zero_xref, non_zero_x, root_dir, fold):
-    ratio = 2
+    ratio = 5
     percentage_from_both_zero = 0.05
     additional_pairs = []
     # Step 1: Categorize pairs
@@ -283,7 +283,7 @@ def create_slices(data, label, label_diff, timestep_path, modality):
         temp_labels = np.moveaxis(label, axis, 0)
         temp_labels_diff = np.moveaxis(label_diff, axis, 0)
 
-        for i, data_slice in enumerate(zip(temp_data)):
+        for i, (data_slice, label_slice, label_diff_slice)  in enumerate(zip(temp_data, temp_labels, temp_labels_diff)):
             path = os.path.join(timestep_path, str(axis), f'{i:03}')
             full_path = os.path.join(path, f'{modality}.h5')
         
@@ -293,11 +293,9 @@ def create_slices(data, label, label_diff, timestep_path, modality):
             if np.sum(data_slice) <= min_val:
                 zero_data.append(path)
             
-            label_slice = temp_labels[i]
             if np.sum(label_slice) > 0: 
                 non_zero_slices.append(path)
 
-            label_diff_slice = temp_labels_diff[i]
             if np.sum(label_diff_slice) > 0:
                 non_zero_diff_slices.append(path)
         

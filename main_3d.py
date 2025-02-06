@@ -17,18 +17,19 @@ from dataset.DatasetSeg3D import DatasetSeg
 from utils.transforms import get_task_transforms
 from torch.utils.data import DataLoader, Sampler
 from model.SegMaST import SegMaST
-from model.LongUNet import LongUNet
+#from model.LongUNet import LongUNet
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
 import utils.lr_sched as lr_sched
 from utils.vivim_loss import StructureLoss3D
-from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, DiceScore3D
+from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, EvalPPV, EvalVolumeDifference, EvalLFPR, EvalLTPR
 from utils.processing import postprocessing
-from monai.networks.nets import UNet
+from monai.networks.nets import UNet, DynUNet
 from timm.optim import optim_factory
 from torch.nn import CrossEntropyLoss
 from monai.metrics import DiceMetric
 from monai.losses import DiceLoss, DiceFocalLoss
+from model.DualHeadDynUNet import DualHeadDynUNet
 sys.stdout = open("output.log", "w")
 
 
@@ -60,7 +61,7 @@ def get_args_parser():
         "--out_channels", default=2, type=int, help="Number of channels in the output"
     )
     parser.add_argument(
-        "--batch_size", default=4, type=int, help="Batch size for training"
+        "--batch_size", default=1, type=int, help="Batch size for training"
     )
     parser.add_argument(
         "--lr",
@@ -78,7 +79,7 @@ def get_args_parser():
         help="lower lr bound for cyclic schedulers that hit 0",
     )
     parser.add_argument(
-        "--epochs", default=150, type=int, help="Number of epochs to train"
+        "--epochs", default=1, type=int, help="Number of epochs to train"
     )
     parser.add_argument(
         "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
@@ -105,7 +106,7 @@ def get_args_parser():
     parser.add_argument("--k_folds", default=5, type=int, help="number of folds")
     parser.add_argument(
         "--indices_path",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/mms/k_fold/indices_file",
+        default="/vol/miltank/users/asw/seg_projects/SpatioTemporalLesionSeg/mms/k_fold/indices_file",
         type=str,
         help="path to indices",
     )
@@ -122,12 +123,12 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--output_dir",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir",
+        default="/vol/miltank/users/asw/seg_projects/SpatioTemporalLesionSeg/output_dir",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir",
+        default="/vol/miltank/users/asw/seg_projects/SpatioTemporalLesionSeg/output_dir",
         help="path where to save",
     )
     parser.add_argument(
@@ -150,7 +151,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--data_dir",
-        default="/root/MSLesSeg24/mms_data",
+        default="/vol/miltank/users/asw/mms_data",
         type=str,
         help="path to dataset",
     )
@@ -197,15 +198,29 @@ def convert_npy_to_nii(data, name='image'):
 
 # Initialize MONAI UNet model
 def get_network(args):
-    model = UNet(
-        spatial_dims=3,
-        in_channels=args.in_channels,
-        out_channels=args.out_channels,
-        channels=(64, 128, 256, 512, 1024),
-        strides=(2, 2, 2, 2),
-        num_res_units=2,
-    ).to(args.device)
-    return model
+    # model = UNet(
+    #     spatial_dims=3,
+    #     in_channels=args.in_channels,
+    #     out_channels=args.out_channels,
+    #     channels=(64, 128, 256, 512, 1024),
+    #     strides=(2, 2, 2, 2),
+    #     num_res_units=2,
+    # ).to(args.device)
+        encoderSettings = {
+        "name": "DynUNet",
+                    "kernel_size": (3,3,3,3,3),
+                    "upsample_kernel_size": (2, 2, 2,2),
+                    "strides": (1, 2, 2, 2,2),
+            }
+        model = DynUNet(
+                        spatial_dims=3,
+                        in_channels=args.in_channels,
+                        out_channels=args.out_channels,
+                        kernel_size=encoderSettings["kernel_size"],
+                        strides=encoderSettings["strides"],
+                        upsample_kernel_size = encoderSettings["upsample_kernel_size"],
+                    ).to(args.device)
+        return model
 
 # Generate a single random sample (image and label)
 def generate_random_sample(img_size, in_channels, out_channels):
@@ -253,11 +268,24 @@ def train_one_epoch(
         targets_diff = targets_diff.to(device, non_blocking=True)
 
         with torch.cuda.amp.autocast(enabled=False):
-            outputs = model(samples)
-            loss = criterion(outputs, targets)
+            outputs, outputs_diff = model(samples)
+            loss, loss1, loss2 = criterion(outputs, outputs_diff, targets, targets_diff)
 
         loss_value = loss.item()
 
+        if not math.isfinite(loss_value):
+            print("Loss is {}, stopping training".format(loss_value))
+            sys.exit(1)
+
+        loss /= accum_iter
+        loss_scaler(
+            loss,
+            optimizer,
+            clip_grad=max_norm,
+            parameters=model.parameters(),
+            create_graph=False,
+            update_grad=(data_iter_step + 1) % accum_iter == 0,
+        )
         if not math.isfinite(loss_value):
             print("Loss is {}, stopping training".format(loss_value))
             sys.exit(1)
@@ -275,8 +303,8 @@ def train_one_epoch(
             optimizer.zero_grad()
 
         torch.cuda.synchronize()
-
-        metric_logger.update(loss=loss_value)
+        
+        metric_logger.update(loss=loss_value, loss1=loss1_value, loss2=loss2_value)
         min_lr = 10.0
         max_lr = 0.0
         for group in optimizer.param_groups:
@@ -286,12 +314,16 @@ def train_one_epoch(
         metric_logger.update(lr=max_lr)
 
         loss_value_reduce = misc.all_reduce_mean(loss_value)
+        loss1_value_reduce = misc.all_reduce_mean(loss1_value)
+        loss2_value_reduce = misc.all_reduce_mean(loss2_value)
         if log_writer is not None and (data_iter_step + 1) % accum_iter == 0:
             """ We use epoch_1000x as the x-axis in tensorboard.
             This calibrates different curves when batch size changes.
             """
             epoch_1000x = int((data_iter_step / len(data_loader) + epoch) * 1000)
             log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
+            log_writer.add_scalar("loss1", loss1_value_reduce, epoch_1000x)
+            log_writer.add_scalar("loss2", loss2_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
         del samples, targets, targets_diff
@@ -305,15 +337,17 @@ def train_one_epoch(
     return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
 
 
+
 @torch.no_grad()
 def evaluate(data_loader, model, device):
     """
     Evaluate the model and calculate metrics using PyTorch built-in metrics.
+    Logs a histogram of Dice score distribution in wandb.
     """
 
     # Loss function, optimizer, and metric
     criterion = DiceFocalLoss(include_background=True, reduction="mean", softmax=True).to(device)
-    dice_metric = DiceMetric(include_background=True, reduction="mean")
+    dice_metric = DiceMetric(include_background=True, reduction="none")  # Per-sample Dice scores
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = "Test:"
 
@@ -323,6 +357,7 @@ def evaluate(data_loader, model, device):
     # Initialize tensors for accumulated outputs (move to CPU after the loop)
     outGT = []  
     outPRED = []  
+    per_sample_dice_scores = []  # Store individual Dice scores
 
     for batch in metric_logger.log_every(data_loader, 10, header):
         images, target, target_diff = batch
@@ -332,34 +367,47 @@ def evaluate(data_loader, model, device):
 
         # Compute output with mixed precision
         with torch.cuda.amp.autocast():
-            output = model(images)
-            loss = criterion(output, target)
+            output, output_diff = model(images)
+            loss, loss1, loss2 = criterion(output, output_diff, target, target_diff)
         
         # Append results for metrics calculation later
         outGT.append(target)
         outPRED.append(output)
+        outPRED_diff.append(output_diff)
+        outGT_diff.append(target_diff)
 
         # Update loss logger
         metric_logger.update(loss=loss.item())
+        metric_logger.update(loss1=loss1.item())
+        metric_logger.update(loss2=loss2.item())
 
-    
+    # Concatenate all accumulated outputs
     outGT = torch.cat(outGT, dim=0)
     outPRED = torch.cat(outPRED, dim=0)
-    
+    outGT_diff = torch.cat(outGT_diff, dim=0)
+    outPRED_diff = torch.cat(outPRED_diff, dim=0)
+
     outPRED = torch.argmax(outPRED, dim=1, keepdim=True)
     outGT = torch.argmax(outGT, dim=1, keepdim=True)
-    
-    # Compute metrics on the accumulated predictions and targets
-    dice_score = dice_metric(outPRED, outGT)
-    dice_score = dice_score.mean().item()
+    outPRED_diff = torch.argmax(outPRED_diff, dim=1, keepdim=True)
+    outGT_diff = torch.argmax(outGT_diff, dim=1, keepdim=True)
+
+    # Compute per-sample Dice scores
+    per_sample_dice = dice_metric(outPRED, outGT)  # Shape: [batch_size]
+    per_sample_dice_diff = dice_metric(outPRED_diff, outGT_diff)  # Shape: [batch_size]
+
+    # Compute mean Dice score
+    mean_dice_score = per_sample_dice.mean().item()
+    mean_dice_score_diff = per_sample_dice_diff.mean().item()
 
     # Log metrics
-    metric_logger.update(dice=dice_score)
-    # Synchronize metrics across processes if using distributed training
+    metric_logger.update(dice=mean_dice_score)
+    metric_logger.update(dice_diff=mean_dice_score_diff)
     metric_logger.synchronize_between_processes()
 
-    del outGT, outPRED
+    del outGT, outPRED, outGT_diff, outPRED_diff
     torch.cuda.empty_cache()
+
     # Return a dictionary of average metrics
     return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
 
@@ -374,11 +422,17 @@ def evaluate_test(data_loader, model, device):
     orig_res = (193, 229, 193)  # Original resolution of the 3D volume
     x_pad, y_pad, z_pad = get_crop_size(orig_res, res)
 
-    metric_fns = [EvalDiceScore().to(device), LesionF1ScoreCalculator().to(device), DiceMetric(include_background=True, reduction="mean").to(device)]
-    total_metrics = torch.zeros(len(metric_fns)).to(device)
+    metric_fns = [EvalDiceScore().to(device), LesionF1ScoreCalculator().to(device), EvalPPV().to(device), EvalVolumeDifference().to(device), EvalLFPR().to(device), EvalLTPR().to(device)]
 
+    total_metrics = torch.zeros(len(metric_fns) * 2).to(device)
     all_patient_metrics = []  # To store metrics for each patient
-
+    empty_total_metrics = torch.zeros(len(metric_fns)).to(device)
+    nonempty_total_metrics = torch.zeros(len(metric_fns)).to(device)
+    empty_count = 0
+    nonempty_count = 0
+    empty_patient_metrics = []
+    nonempty_patient_metrics = []
+    
     # switch to evaluation mode
     model.eval()
 
@@ -394,7 +448,7 @@ def evaluate_test(data_loader, model, device):
             )
 
             # Initialize metrics for the patient
-            patient_metrics = torch.zeros(len(metric_fns)).to(device)
+            patient_metrics = torch.zeros(len(metric_fns) * 2).to(device)
             
             # Forward pass with 3D volume directly
             outputs = model(data)  # data should now be a full 3D volume
@@ -425,32 +479,70 @@ def evaluate_test(data_loader, model, device):
             # Store patient metrics
             all_patient_metrics.append(patient_metrics.clone())
 
+            if torch.sum(target_diff_agg) == 0:  # Empty target difference
+                            empty_patient_metrics.append(patient_metrics.clone())
+                            empty_total_metrics += patient_metrics[len(metric_fns):]  # Only add difference component
+                            empty_count += 1
+            else:  # Non-empty target difference
+                            nonempty_patient_metrics.append(patient_metrics.clone())
+                            nonempty_total_metrics += patient_metrics[len(metric_fns):]  # Only add difference component
+                            nonempty_count += 1
+
 
             # Logging patient metrics
             print("---------------------------------")
             print(f"Patient {int(n_samples)}:")
-            num_metrics = len(metric_fns)  # Number of metrics per component (main/diff)
+            num_metrics = len(
+                            metric_fns
+                        )  # Number of metrics per component (main/diff)
             for i, met in enumerate(metric_fns):
-                # Main segmentation metrics
-                print(f"      {met} (main): {patient_metrics[i].item()}")
-                # Difference component metrics
-                #print(f"      {met} (diff): {patient_metrics[i + num_metrics].item()}")
+                            # Main segmentation metrics
+                            print(f"      {met} (main): {patient_metrics[i].item()}")
+                            # Difference component metrics
+                            print(
+                                f"      {met} (diff): {patient_metrics[i + num_metrics].item()}"
+                            )
 
                 sys.stdout.flush()
 
             n_samples += 1
 
-    # Log overall metrics averaged across all patients
     print("================================")
     print("Averaged over all patients:")
+
     for i, met in enumerate(metric_fns):
-        mean_metric = total_metrics[i].item() / n_samples
-        patient_metrics_np = np.array(
-            [metric[i].item() for metric in all_patient_metrics]
+        # Main segmentation metrics (unchanged)
+        mean_metric_main = total_metrics[i].item() / n_samples
+        patient_metrics_np_main = np.array(
+            [patient[i].item() for patient in all_patient_metrics]
         )
-        std_metric = np.std(patient_metrics_np)
-        print(f"      {met}: {mean_metric:.4f} ± {std_metric:.4f}")
-        metrics.append(mean_metric)
+        std_metric_main = np.std(patient_metrics_np_main)
+
+        print(f"      {met} (main): {mean_metric_main:.4f} ± {std_metric_main:.4f}")
+        metrics.append(mean_metric_main)
+
+        # Difference component metrics - Empty targets
+        if empty_count > 0:
+            mean_metric_empty = empty_total_metrics[i].item() / empty_count
+            patient_metrics_np_empty = np.array(
+                [patient[i + len(metric_fns)].item() for patient in empty_patient_metrics]
+            )
+            std_metric_empty = np.std(patient_metrics_np_empty)
+
+            print(f"      {met} (diff, empty): {mean_metric_empty:.4f} ± {std_metric_empty:.4f}")
+            metrics.append(mean_metric_empty)
+        
+        # Difference component metrics - Non-empty targets
+        if nonempty_count > 0:
+            mean_metric_nonempty = nonempty_total_metrics[i].item() / nonempty_count
+            patient_metrics_np_nonempty = np.array(
+                [patient[i + len(metric_fns)].item() for patient in nonempty_patient_metrics]
+            )
+            std_metric_nonempty = np.std(patient_metrics_np_nonempty)
+
+            print(f"      {met} (diff, non-empty): {mean_metric_nonempty:.4f} ± {std_metric_nonempty:.4f}")
+            metrics.append(mean_metric_nonempty)
+
 
     return metrics
 
@@ -475,30 +567,32 @@ def evaluate_3D(
         x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
     ]
     cropped_seg_volume = postprocessing(cropped_seg_volume)
-    # seg_volume_diff = torch.squeeze(output_diff).int().cpu().detach().numpy()
-    # cropped_seg_volume_diff = seg_volume_diff[
-    #     x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
-    # ]
+
+    seg_volume_diff = torch.squeeze(output_diff).int().cpu().detach().numpy()
+    cropped_seg_volume_diff = seg_volume_diff[
+        x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
+    ]
+    cropped_seg_volume_diff = postprocessing(cropped_seg_volume_diff)
 
     target_volume = torch.squeeze(target).int().cpu().detach().numpy()
     cropped_target_volume = target_volume[
         x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
     ]
 
-    # target_volume_diff = torch.squeeze(target_diff).int().cpu().detach().numpy()
-    # cropped_target_volume_diff = target_volume_diff[
-    #     x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
-    # ]
+    target_volume_diff = torch.squeeze(target_diff).int().cpu().detach().numpy()
+    cropped_target_volume_diff = target_volume_diff[
+        x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
+    ]
 
     # Convert to tensors
     processed_seg_volume = torch.tensor(cropped_seg_volume).unsqueeze(0).to(device)
     cropped_target_volume = torch.tensor(cropped_target_volume).unsqueeze(0).to(device)
-    # processed_seg_volume_diff = (
-    #     torch.tensor(cropped_seg_volume_diff).unsqueeze(0).to(device)
-    # )
-    # cropped_target_volume_diff = (
-    #     torch.tensor(cropped_target_volume_diff).unsqueeze(0).to(device)
-    # )
+    processed_seg_volume_diff = (
+        torch.tensor(cropped_seg_volume_diff).unsqueeze(0).to(device)
+    )
+    cropped_target_volume_diff = (
+        torch.tensor(cropped_target_volume_diff).unsqueeze(0).to(device)
+    )
 
     # Computing metrics on the main segmentation and the difference component
     for i, metric in enumerate(metric_fns):
@@ -508,11 +602,11 @@ def evaluate_3D(
         total_metrics[i] += current_metric_main
 
         # Difference component metrics
-        # current_metric_diff = metric(
-        #     processed_seg_volume_diff, cropped_target_volume_diff
-        # )
-        # patient_metrics[i + len(metric_fns)] += current_metric_diff
-        # total_metrics[i + len(metric_fns)] += current_metric_diff
+        current_metric_diff = metric(
+            processed_seg_volume_diff, cropped_target_volume_diff
+        )
+        patient_metrics[i + len(metric_fns)] += current_metric_diff
+        total_metrics[i + len(metric_fns)] += current_metric_diff
 
 
 def set_seed(seed: int = 42) -> None:
@@ -538,9 +632,6 @@ def load_split_indices(k, indices_path):
     train_set = dataset_whole[train_ids]
     val_set = dataset_whole[val_ids]
     test_set = dataset_whole[test_ids]
-
-    # train_set = ['m_016399', 'm_018732']
-    # val_set =['m_788898']
 
     return train_set, val_set, test_set
 
@@ -649,13 +740,14 @@ def main(args):
             val_stats = evaluate(val_dataloader, model, device)
 
             # Print metrics
-            print(f"Epoch {epoch} - Val dice: {val_stats['dice']:.8f}")
-            print(f"Epoch {epoch} - Val loss: {val_stats['loss']:.4f}")
+            print(f"Epoch {epoch} - Val dice: {val_stats['dice']:.8f}, dice_diff: {val_stats['dice_diff']:.8f})")
+            print(f"Epoch {epoch} - Val loss: {val_stats['loss']:.4f}, loss1: {val_stats['loss1']:.4f}, loss2: {val_stats['loss2']:.4f}")
+
 
 
             # Save best model based on validation dice and loss
             max_dice = select_best_model(args=args, epoch=epoch, loss_scaler=loss_scaler, max_val=max_dice,
-                                        model=model, optimizer=optimizer, cur_val=val_stats['dice'],
+                                        model=model, optimizer=optimizer, cur_val=val_stats['dice_diff'],
                                         model_name=f'fold_{fold}_best_dice_model', output_dir=output_dir)
             min_loss = select_min_loss_model(args=args, epoch=epoch, loss_scaler=loss_scaler, min_val=min_loss,
                                             model=model, optimizer=optimizer, cur_val=val_stats['loss'],
@@ -689,7 +781,7 @@ def main(args):
         checkpoint_path = os.path.join(
             output_dir, f"checkpoint-fold_{fold}_min_loss_model.pth"
         )
-        checkpoint = torch.load(checkpoint_path, map_location="cpu")
+        checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         model.load_state_dict(checkpoint["model"], strict=False)
         model.to(device)
 
@@ -768,6 +860,6 @@ def select_min_loss_model(
 if __name__ == "__main__":
     args = get_args_parser()
     args = args.parse_args()
-    wandb.init(project="test", name="unet3d_aug_dicefocalloss", group="monai", config=args, sync_tensorboard=True)
+    wandb.init(project="test", name="dynunet_test", group="test", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()
