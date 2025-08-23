@@ -12,7 +12,7 @@ import torch
 import argparse
 from torch.utils.tensorboard import SummaryWriter
 import wandb
-from dataset.DatasetSeg3D_msseg2 import DatasetSeg
+from dataset.DatasetSeg3D import DatasetSeg
 from utils.transforms import get_task_transformsn
 from torch.utils.data import DataLoader, Sampler
 import utils.misc as misc
@@ -656,20 +656,20 @@ def main(args):
 
     # Load model and pretrained weights
     model_ = get_network_new(args).to(device)
-    checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
-    checkpoint_path = "/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/checkpoint-fold_0_min_loss_model.pth"
-    checkpoint = torch.load(checkpoint_path, map_location="cpu")
-    checkpoint_model = checkpoint['model']
+    # checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
+    # checkpoint_path = "/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/checkpoint-fold_0_min_loss_model.pth"
+    # checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    # checkpoint_model = checkpoint['model']
 
-    model_dict = model_.state_dict()
-    loaded_keys = [k for k in checkpoint_model if k in model_dict and model_dict[k].shape == checkpoint_model[k].shape]
-    for k in loaded_keys:
-        model_dict[k] = checkpoint_model[k]
-    model_.load_state_dict(model_dict)
+    # model_dict = model_.state_dict()
+    # loaded_keys = [k for k in checkpoint_model if k in model_dict and model_dict[k].shape == checkpoint_model[k].shape]
+    # for k in loaded_keys:
+    #     model_dict[k] = checkpoint_model[k]
+    # model_.load_state_dict(model_dict)
 
-    # Unfreeze all layers
-    for param in model_.parameters():
-        param.requires_grad = True
+    # # Unfreeze all layers
+    # for param in model_.parameters():
+    #     param.requires_grad = True
 
     optimizer = torch.optim.AdamW(model_.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     criterion = CustomDiceLoss3D(include_background=True, reduction="mean", softmax=True, device=device).to(device)

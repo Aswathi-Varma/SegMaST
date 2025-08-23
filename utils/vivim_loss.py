@@ -2,7 +2,6 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 from monai.losses import DiceFocalLoss
-from utils.topograph import TopographLoss, DiceTopographLoss
 
 class CustomIntegratedLoss(nn.Module):
     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=10):
@@ -73,17 +72,14 @@ class CustomDiceLoss3D(nn.Module):
         super(CustomDiceLoss3D, self).__init__()
         self.dice_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
 
-    def forward(self, output, output_diff, target, target_diff):
-        output = output.squeeze()
+    def forward(self, output_diff, target_diff):
         output_diff = output_diff.squeeze()
-        target = target.squeeze()
         target_diff = target_diff.squeeze()
 
-        loss1 = self.dice_loss(output, target)  # Shape: [batch_size, ...]
-        loss2 = self.dice_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
+        loss1 = self.dice_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
 
-        total_loss = loss1.mean() + loss2.mean()
-        return total_loss, loss1.mean(), loss2.mean()
+        total_loss = loss1.mean()
+        return total_loss
 
 class SimpleDiceFocalLoss(nn.Module):
     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):
