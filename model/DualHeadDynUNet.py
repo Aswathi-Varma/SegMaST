@@ -1,4 +1,3 @@
-import torch
 import torch.nn as nn
 from monai.networks.nets import DynUNet
 
@@ -14,19 +13,24 @@ class DualHeadDynUNet(nn.Module):
 
         self.backbone = DynUNet(
             spatial_dims=3,
-            in_channels=args.in_channels,
-            out_channels=args.out_channels,  # Intermediate out_channels
+            in_channels=args.in_chans,
+            out_channels=2,  # Reduce feature map size
             kernel_size=encoderSettings["kernel_size"],
             strides=encoderSettings["strides"],
             upsample_kernel_size=encoderSettings["upsample_kernel_size"],
+            filters=(16, 32, 64, 128, 128),  # Reduce deeper layers
         )
-        
-        # Define two separate output heads
-        self.head1 = nn.Conv3d(args.out_channels, args.out_channels, kernel_size=1)
-        self.head2 = nn.Conv3d(args.out_channels, args.out_channels, kernel_size=1)
+
+        # self.backbone.output_block = nn.Identity()
+
+        # # Adjusting the heads to take half the channels each
+        # self.head1 = nn.Conv3d(8, 1, kernel_size=1)
+        # self.head2 = nn.Conv3d(8, 1, kernel_size=1)
 
     def forward(self, x):
-        features = self.backbone(x)  # Shared encoder-decoder feature extraction
-        out1 = self.head1(features)
-        out2 = self.head2(features)
-        return out1, out2  # Return both segmentation heads
+        out = self.backbone(x)  # features shape: [B, C, D, H, W]
+        # C = features.shape[1]  # Number of channels
+        # features1, features2 = features[:, :C//2], features[:, C//2:]  # Split along channel dim
+        # out1 = self.head1(features1)
+        # out2 = self.head2(features2)
+        return out

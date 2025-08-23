@@ -8,9 +8,7 @@ import nibabel as nib
 import numpy as np
 
 class Modalities(Enum):
-    FLAIR = 'F2'
-    T1 = 'T1'
-
+    FLAIR = 'flair'
 
 class Phase(Enum):
     TRAIN = 'train'
@@ -62,19 +60,46 @@ def load_preprocessed_files(root_dir, datalist, evaluate, base_path='data'):
     return empty_slices, non_positive_slices
 
 def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view=None):
-
+    all_zero_list, nonzero_list = [], []
     if preprocess:
         print('Preprocessing files...')
-        preprocess_files_3D(data_dir, datalist, phase)
+        all_zero_list, nonzero_list = preprocess_files_3D(data_dir, datalist, phase)
         print('Files preprocessed.')
 
+        #save all_zero_list and nonzero_list
+        if phase == 'train' or phase == 'val':
+            with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'wb') as f:
+                pickle.dump(all_zero_list, f)
+            with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'wb') as f:
+                pickle.dump(nonzero_list, f)
+    
+    #load all_zero_list and nonzero_list
+    if phase == 'train' or phase == 'val':
+        with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'rb') as f:
+            all_zero_list = pickle.load(f)
+        with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'rb') as f:
+            nonzero_list = pickle.load(f)
+    
     if mode.value == 'longitudinal':
         data_dir_paths = retrieve_paths_longitudinal3D(get_patient_paths3D(data_dir, datalist)).items()
     else:
         data_dir_paths = retrieve_paths_static3D(get_patient_paths3D(data_dir, datalist)).items()
     data_dir_paths = OrderedDict(sorted(data_dir_paths))
     _data_dir_paths = []
+    _data_dir_zero_paths = []
+    _data_dir_nonzero_paths = []
+    all_zero_patients = {}
+    nonzero_patients = {}
+
+    for key, value in data_dir_paths.items():
+        if any(patient in value[1] for patient in all_zero_list):
+            all_zero_patients[key] = value
+        elif any(patient in value[1] for patient in nonzero_list):
+            nonzero_patients[key] = value
+
     patient_keys = [key for key in data_dir_paths.keys()]
+    all_zero_patient_keys = [key for key in all_zero_patients.keys()]
+    nonzero_patient_keys = [key for key in nonzero_patients.keys()]
 
     if mode.value == 'static':
         for patient in patient_keys:
@@ -87,7 +112,12 @@ def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view
         for patient in patient_keys:
             _data_dir_paths.append(tuple(data_dir_paths[patient]))
 
-    return _data_dir_paths
+        for patient in all_zero_patient_keys:
+            _data_dir_zero_paths.append(all_zero_patients[patient])
+        for patient in nonzero_patient_keys:
+            _data_dir_nonzero_paths.append(nonzero_patients[patient])
+
+    return _data_dir_paths, _data_dir_zero_paths, _data_dir_nonzero_paths
 
 def create_folders(data, label, timestep_path, modality=None):
 
@@ -102,46 +132,52 @@ def create_folders(data, label, timestep_path, modality=None):
     if label is not None:
         np.save(os.path.join(timestep_path, f'lbl_{modality}.npy'), np.array(label))
 
-def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
+def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
     patients = datalist
+    all_zero_patients = []  # List for patients with empty label_diff
+    nonzero_patients = []   # List for patients with non-empty label_diff
+
     for patient in patients:
         print(f'Processing patient {patient}')
         patient_path = os.path.join(root_dir, patient)
+        
         if os.path.exists(os.path.join(patient_path, base_path)):
             #continue
             shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
-        timestep_limit = [item for item in os.listdir(patient_path) if item.startswith("T")]
-
-        # Sort the list alphanumerically
-        timestep_limit = sorted(timestep_limit, key=lambda x: int(x[1:]))
-
-        for timestep in timestep_limit:
-            data = [] 
+        
+        timepoints = ['tp1', 'tp2']
+        timepoints.sort()
+        flair_data_shape = None
+        for timestep in timepoints:
+            data = None
             for modality in list(Modalities):
                 _, value = modality.name, modality.value
-                data_path = f'{patient_path}/{timestep}/{patient}_{timestep}_{value}.nii.gz'
+                data_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_{value}-{timestep}.nii.gz'
                 transformed_data = pad_to_largest_dimension(data_path)
-                normalized_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
+                #normalized_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
+                normalized_data = (transformed_data - np.mean(transformed_data)) / np.std(transformed_data)
+                data = normalized_data
+                print("data shape:", data.shape)
 
-                data.append(normalized_data)
+            # Create folders and save images
+            create_folders(np.array(data), timestep_path=os.path.join(patient_path, base_path, str(timestep)), label=None)
+            
 
-            # create folders and save images and labels
-            create_folders(np.array(data), timestep_path = os.path.join(patient_path, base_path, str(timestep)), label = None)
-            label_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK.nii.gz'
-            if os.path.exists(label_path):
-                transformed_labels = pad_to_largest_dimension(label_path, label=True)
-            else:
-                raise ValueError(f'Label file not found for {patient}_{timestep}')
-            # Save label
-            np.save(os.path.join(patient_path, base_path, str(timestep), 'label.npy'), np.array(transformed_labels, dtype=np.float32))
-
-            label_diff_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK-DIFF.nii.gz'
+            label_diff_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_seg.nii.gz'
             if os.path.exists(label_diff_path):
                 transformed_labels_diff = pad_to_largest_dimension(label_diff_path, label=True)
             else:
-                transformed_labels_diff = np.zeros(transformed_labels.shape)
-            # Save label
+                transformed_labels_diff = np.zeros(flair_data_shape)
+
             np.save(os.path.join(patient_path, base_path, str(timestep), 'label_diff.npy'), np.array(transformed_labels_diff, dtype=np.float32))
+
+            # Check if label_diff is all zeros
+            if np.all(transformed_labels_diff == 0):
+                all_zero_patients.append(f'{patient}/{base_path}/{timestep}')
+            else:
+                nonzero_patients.append(f'{patient}/{base_path}/{timestep}')
+
+    return all_zero_patients, nonzero_patients
 
 
 def get_padding(max_dim, dim):
@@ -154,7 +190,7 @@ def pad_to_largest_dimension(data_path, label = False):
     data = nib.load(data_path).get_fdata()
 
     if label:
-        data[data > 0] = 1
+        data[data != 0] = 1
     
     # Get the dimensions of the data
     x_dim, y_dim, z_dim = data.shape

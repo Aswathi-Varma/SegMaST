@@ -9,14 +9,14 @@ import nibabel as nib
 import numpy as np
 import scipy
 import random
-
+import sys
 def save_nifti(data, affine, path):
     nib.save(nib.Nifti1Image(data, affine), path)
 
 
 class Modalities(Enum):
-    FLAIR = 'FLAIR'
-    T2 = 'T2'
+    FLAIR = 'flair'
+    EMPTY = 'empty'
 
 
 class Phase(Enum):
@@ -46,24 +46,26 @@ class Evaluate(Enum):
     TRAINING = 'training'
     TEST = 'test'
 
-def remove_random_samples(non_positive_slices, percentage=5):
+def remove_random_samples(non_zero_slices, percentage=5):
     # Calculate the number of items to remove from each list
-    num_to_remove_non_positive = max(1, int(len(non_positive_slices) * (percentage / 100)))
+    num_to_remove_non_positive = max(1, int(len(non_zero_slices) * (percentage / 100)))
     
     # Sample items to remove
-    remove_from_non_positive = random.sample(non_positive_slices, num_to_remove_non_positive)
+    remove_from_non_positive = random.sample(non_zero_slices, num_to_remove_non_positive)
     
     # Remove sampled items from the original lists
-    non_positive_slices = [item for item in non_positive_slices if item not in remove_from_non_positive]
+    non_zero_slices = [item for item in non_zero_slices if item not in remove_from_non_positive]
     
-    return non_positive_slices
+    return non_zero_slices
 
 def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.LONGITUDINAL, view=None, fold=None):
-    empty_slices = None
-    non_positive_slices = None
+    non_zero_diff_slices = None
+    non_zero_pairs, additional_pairs = None, None
+    #get first 5 elements of datalist
+    print(f'Length of datalist: {len(datalist)}')
     if preprocess:
         print('Preprocessing files...')
-        empty_slices, non_positive_slices = preprocess_files(data_dir, datalist, phase)
+        non_zero_diff_slices = preprocess_files(data_dir, datalist, phase)
         print('Files preprocessed.')
     if mode == Mode.LONGITUDINAL:
         data_dir_paths = retrieve_paths_longitudinal(get_patient_paths(data_dir, datalist, phase)).items()
@@ -77,15 +79,56 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
             _data_dir_paths += data_dir_paths[patient]
     
     if phase == 'train' or phase == 'val':
-        _data_dir_paths = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, empty_slices, non_positive_slices,
+        _data_dir_paths, non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, non_zero_diff_slices,
                                                            mode, view, fold)
-    return _data_dir_paths
 
+    return _data_dir_paths, non_zero_pairs, additional_pairs
 
-def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
+def balance_non_zero_pairs(phase, data_dir_paths, non_zero_x, root_dir, fold):
+    ratio = 4
+    additional_pairs = []
+    # Step 1: Categorize pairs
+    non_zero_x_pairs = [
+        (xref, x) for xref, x in data_dir_paths if x in non_zero_x
+    ]
+    zero_x_pairs = [
+        (xref, x) for xref, x in data_dir_paths if x not in non_zero_x
+    ]
+    
+    print(f"Non-zero x pairs: {len(non_zero_x_pairs)}")
+
+    # Adjust counts if phase is 'val'
+    if phase == "val":
+        non_zero_x_pairs = non_zero_x_pairs[: len(non_zero_x_pairs) // 2]
+        zero_x_pairs = zero_x_pairs[: len(zero_x_pairs) // 2]
+
+        print("Validation Phase - Adjusted counts:")
+        print(f"Non-zero x pairs: {len(non_zero_x_pairs)}")
+
+    # Step 2: Include all non_zero_pairs
+    selected_pairs = non_zero_x_pairs[:]
+
+    # Step 3: Calculate target count and add partially_non_zero_xref_pairs
+    target_count = ratio * len(selected_pairs)
+    print(f"Target count: {target_count}")
+
+    remaining_needed = target_count - len(selected_pairs)
+
+    if remaining_needed > 0:
+        # Define a percentage for pairs from fully_zero_pairs
+        additional_zero_pairs = random.sample(zero_x_pairs, min(len(zero_x_pairs), remaining_needed))
+
+        # Extend the remaining with selected pairs
+        additional_pairs = additional_zero_pairs
+        print(f"Additional pairs: {len(additional_pairs)}")
+
+    return selected_pairs, additional_pairs
+
+def preprocess_files_duplicate(root_dir, datalist, phase, base_path='data', fold=None):
     patients = datalist
-    empty_slices = []
-    non_positive_slices = []
+    non_zero_slices = []
+    non_zero_diff_slices = []
+    zero_data_slices = []
     i_patients = len(patients) + 1
     for patient in patients:
         print(f'Processing patient {patient}')
@@ -95,42 +138,149 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
             shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
             #continue
 
-        for modality in list(Modalities):
-            mod, value = modality.name, modality.value
-            timepoints = [tp for tp in os.listdir(patient_path) if os.path.isdir(os.path.join(patient_path, tp)) and tp.startswith('T')]
-            timepoints.sort() 
-            for timestep in timepoints:
-                data_path = f'{patient_path}/{timestep}/{patient}_{timestep}_{mod}.nii.gz'
-                if not os.path.exists(data_path):
-                    shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
-                    #continue
-                transformed_data = pad_to_largest_dimension(data_path)
-                normalized_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
-                label_path = f'{patient_path}/{timestep}/{patient}_{timestep}_MASK.nii.gz'
-                if os.path.exists(label_path):
-                    rotated_labels = pad_to_largest_dimension(label_path)
+        timepoints = ['tp1', 'tp2']
+        timepoints.sort()
+
+        flair_data_shape = None  # to store FLAIR reference shape
+
+        for timestep in timepoints:
+            for modality in list(Modalities):
+                mod, value = modality.name, modality.value
+                data_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_flair-{timestep}.nii.gz'
+                print(f'Processing {mod} at timepoint {timestep} - Path: {data_path}')
+
+                # Load FLAIR if this is the FLAIR modality
+                if value.lower() == 'flair':
+                    if not os.path.exists(data_path):
+                        print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
+                        continue
+                    flair_data = pad_to_largest_dimension(data_path)
+                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
+                    if flair_data_shape is None:
+                        flair_data_shape = flair_data.shape
+                    print(f'FLAIR data shape: {flair_data.shape}')
+
+                elif value.lower() == 'empty':
+                    if not os.path.exists(data_path):
+                        print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
+                        continue
+                    flair_data = pad_to_largest_dimension(data_path)
+                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
+                    if flair_data_shape is None:
+                        flair_data_shape = flair_data.shape
+                    print(f'EMPTY data shape: {flair_data.shape}')
+
+                label_diff_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_seg.nii.gz'
+                if os.path.exists(label_diff_path):
+                    rotated_labels_diff = pad_to_largest_dimension(label_diff_path, label=True)
                 else:
-                    rotated_labels = np.zeros(normalized_data.shape)
+                    rotated_labels_diff = np.zeros(flair_data_shape)
+
+                rotated_labels = np.zeros(flair_data_shape)
+                print(f'rotated_labels shape: {rotated_labels.shape}')
+                print(f'rotated_labels_diff shape: {rotated_labels_diff.shape}')
 
                 # create slices through all views
-                temp_empty_slices, temp_non_positive_slices = create_slices(normalized_data, rotated_labels,
-                                                                            os.path.join(patient_path, base_path, str(timestep)), value)
-                empty_slices += temp_empty_slices
-                non_positive_slices += temp_non_positive_slices
+                temp_zero_data, temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(transformed_data, rotated_labels, rotated_labels_diff,
+                                                                                os.path.join(patient_path, base_path, str(timestep)), value)
+                
+                print(f'Patient {patient} - Timepoint {timestep} - Non-zero slices: {len(temp_non_zero_slices)} - Non-zero diff slices: {len(temp_non_zero_diff_slices)} - Zero data slices: {len(temp_zero_data)}')
+                sys.stdout.flush()
+                non_zero_slices += temp_non_zero_slices
+                non_zero_diff_slices += temp_non_zero_diff_slices
+                zero_data_slices += temp_zero_data
 
         i_patients += 1
 
-    return empty_slices, non_positive_slices
+    print(f'Non-zero slices: {len(non_zero_slices)} - Non-zero diff slices: {len(non_zero_diff_slices)} - Zero data slices: {len(zero_data_slices)}')
+    sys.stdout.flush()
 
-def pad_to_largest_dimension(data_path):
+    return zero_data_slices, non_zero_slices, non_zero_diff_slices
+
+
+def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
+    patients = datalist
+    non_zero_slices = []
+    non_zero_diff_slices = []
+    zero_data_slices = []
+    i_patients = len(patients) + 1
+    for patient in patients:
+        print(f'Processing patient {patient}')
+        patient_path = os.path.join(root_dir, patient)
+        #if os.path.exists(os.path.join(patient_path, base_path)):
+            # delete old data
+            #shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
+            #continue
+
+        timepoints = ['tp1', 'tp2']
+        timepoints.sort()
+
+        flair_data_shape = None  # to store FLAIR reference shape
+
+        for timestep in timepoints:
+            for modality in list(Modalities):
+                mod, value = modality.name, modality.value
+                data_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_{value}-{timestep}.nii.gz'
+                print(f'Processing {mod} at timepoint {timestep} - Path: {data_path}')
+
+                # Load FLAIR if this is the FLAIR modality
+                if value.lower() == 'flair':
+                    if not os.path.exists(data_path):
+                        print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
+                        continue
+                    flair_data = pad_to_largest_dimension(data_path)
+                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
+                    if flair_data_shape is None:
+                        flair_data_shape = flair_data.shape
+                    print(f'FLAIR data shape: {flair_data.shape}')
+
+                elif value.lower() == 'empty':
+                    if flair_data_shape is None:
+                        raise RuntimeError(f"FLAIR must be loaded before handling empty modality at timepoint {timestep}")
+                    transformed_data = np.zeros(flair_data_shape)
+                    print(f'Empty data shape: {transformed_data.shape}')
+
+                label_diff_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_seg.nii.gz'
+                if os.path.exists(label_diff_path):
+                    rotated_labels_diff = pad_to_largest_dimension(label_diff_path, label=True)
+                else:
+                    rotated_labels_diff = np.zeros(flair_data_shape)
+
+                rotated_labels = np.zeros(flair_data_shape)
+                print(f'rotated_labels shape: {rotated_labels.shape}')
+                print(f'rotated_labels_diff shape: {rotated_labels_diff.shape}')
+
+                # create slices through all views
+                temp_zero_data, temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(transformed_data, rotated_labels, rotated_labels_diff,
+                                                                                os.path.join(patient_path, base_path, str(timestep)), value)
+                
+                print(f'Patient {patient} - Timepoint {timestep} - Non-zero slices: {len(temp_non_zero_slices)} - Non-zero diff slices: {len(temp_non_zero_diff_slices)} - Zero data slices: {len(temp_zero_data)}')
+                sys.stdout.flush()
+                non_zero_slices += temp_non_zero_slices
+                non_zero_diff_slices += temp_non_zero_diff_slices
+                zero_data_slices += temp_zero_data
+
+        i_patients += 1
+
+    print(f'Non-zero slices: {len(non_zero_slices)} - Non-zero diff slices: {len(non_zero_diff_slices)} - Zero data slices: {len(zero_data_slices)}')
+    sys.stdout.flush()
+
+    return non_zero_diff_slices
+
+def pad_to_largest_dimension(data_path, label=False):
     # Load the NIfTI file
     data = nib.load(data_path).get_fdata()
-    
+
+    #binarize the data
+    if label:
+        data[data > 0] = 1
+        
     # Get the dimensions of the data
     x_dim, y_dim, z_dim = data.shape
     
     # Find the largest dimension
-    max_dim = 224
+    # max_dim = max(x_dim, y_dim, z_dim)
+    max_dim = 240
     
     # Calculate the padding required for each axis to center the data
     x_pad_before = (max_dim - x_dim) // 2
@@ -149,7 +299,7 @@ def pad_to_largest_dimension(data_path):
                           (z_pad_before, z_pad_after)), 
                          mode='constant', constant_values=0)
 
-    rotated_data = scipy.ndimage.rotate(scipy.ndimage.rotate(padded_data, 90, axes=(1, 2)), -90, axes=(0, 1))
+    rotated_data = scipy.ndimage.rotate(scipy.ndimage.rotate(padded_data, 90, axes=(1, 2), order=0), -90, axes=(0, 1), order=0)
     
     return rotated_data
 
@@ -184,33 +334,42 @@ def get_padding(max_dim, current_dim):
         return pad, pad + 1
 
 
-def create_slices(data, label, timestep_path, modality):
-    empty_slices = []
-    non_positive_slices = []
+def create_slices(data, label, label_diff, timestep_path, modality):
+    #empty_slices = []
+    non_zero_slices = []
+    non_zero_diff_slices = []
+    zero_data = []
     for view in list(Views):
         name, axis = view.name, view.value
         temp_data = np.moveaxis(data, axis, 0)
         temp_labels = np.moveaxis(label, axis, 0)
+        temp_labels_diff = np.moveaxis(label_diff, axis, 0)
 
-
-
-        for i, (data_slice, label_slice) in enumerate(zip(temp_data, temp_labels)):
+        for i, (data_slice, label_slice, label_diff_slice)  in enumerate(zip(temp_data, temp_labels, temp_labels_diff)):
             path = os.path.join(timestep_path, str(axis), f'{i:03}')
             full_path = os.path.join(path, f'{modality}.h5')
-            if np.sum(data_slice) <= 1e-5:
-                empty_slices.append(path)
         
-            if np.sum(label_slice) <= 1e-5:
-                non_positive_slices.append(path)
-        
-            while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
-                if not os.path.exists(path):
-                    os.makedirs(path)
-                with h5py.File(full_path, 'w') as data_file:
-                    data_file.create_dataset('data', data=data_slice, dtype='f')
-                    data_file.create_dataset('label', data=label_slice, dtype='i')
+            if i == 0:
+                min_val = np.sum(data_slice)
+            
+            if np.sum(data_slice) <= min_val:
+                zero_data.append(path)
+            
+            if np.sum(label_slice) > 0: 
+                non_zero_slices.append(path)
 
-    return empty_slices, non_positive_slices
+            if np.sum(label_diff_slice) > 0:
+                non_zero_diff_slices.append(path)
+        
+            # while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
+            #     if not os.path.exists(path):
+            #         os.makedirs(path)
+            #     with h5py.File(full_path, 'w') as data_file:
+            #         data_file.create_dataset('data', data=data_slice, dtype='f')
+            #         data_file.create_dataset('label', data=label_slice, dtype='i')
+            #         data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
+
+    return zero_data, non_zero_slices, non_zero_diff_slices
 
 
 def retrieve_paths_static(patient_paths):
@@ -238,7 +397,7 @@ def retrieve_paths_longitudinal(patient_paths):
         # Get sorted list of timepoints
         timepoints = sorted(filter(lambda x: os.path.isdir(os.path.join(patient_path, x)), os.listdir(patient_path)))
 
-        for i, timestep_x in enumerate(timepoints):
+        for i, timestep_x in enumerate(timepoints[:-1]):  # Stop at the second-to-last timepoint
             x_timestep = defaultdict(list)
             timestep_x_path = os.path.join(patient_path, timestep_x)
             
@@ -247,21 +406,21 @@ def retrieve_paths_longitudinal(patient_paths):
                 slice_paths = sorted(filter(lambda x: os.path.isdir(x), map(lambda x: os.path.join(axis_path, x), os.listdir(axis_path))))
                 x_timestep[axis] = slice_paths
 
-            # Iterate over subsequent timepoints
-            for j in range(i + 1, len(timepoints)):
-                timestep_x_ref = timepoints[j]
-                x_ref_timestep = defaultdict(list)
-                timestep_x_ref_path = os.path.join(patient_path, timestep_x_ref)
-                
-                for axis in sorted(filter(lambda x: os.path.isdir(os.path.join(timestep_x_ref_path, x)), os.listdir(timestep_x_ref_path))):
-                    axis_path = os.path.join(timestep_x_ref_path, axis)
-                    slice_paths = sorted(filter(lambda x: os.path.isdir(x), map(lambda x: os.path.join(axis_path, x), os.listdir(axis_path))))
-                    x_ref_timestep[axis] = slice_paths
+            # Only consider the next timepoint
+            timestep_x_ref = timepoints[i + 1]
+            x_ref_timestep = defaultdict(list)
+            timestep_x_ref_path = os.path.join(patient_path, timestep_x_ref)
+            
+            for axis in sorted(filter(lambda x: os.path.isdir(os.path.join(timestep_x_ref_path, x)), os.listdir(timestep_x_ref_path))):
+                axis_path = os.path.join(timestep_x_ref_path, axis)
+                slice_paths = sorted(filter(lambda x: os.path.isdir(x), map(lambda x: os.path.join(axis_path, x), os.listdir(axis_path))))
+                x_ref_timestep[axis] = slice_paths
 
-                    # Combine slice paths for the current timepoint pair
-                    data_dir_paths[patient] += zip(x_timestep[axis], x_ref_timestep[axis])
+                # Combine slice paths for the current timepoint pair
+                data_dir_paths[patient] += zip(x_timestep[axis], x_ref_timestep[axis])
 
     return data_dir_paths
+
 
 
 def get_patient_paths(data_dir, datalist, phase):
@@ -270,32 +429,47 @@ def get_patient_paths(data_dir, datalist, phase):
      
     return patient_paths
 
-def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, empty_slices, non_positive_slices, mode, view: Views = None, fold=None):
-    empty_file_path = os.path.join(root_dir, f'empty_slices_{phase}_{fold}.pckl')
-    non_positive_slices_path = os.path.join(root_dir, f'non_positive_slices_{phase}_{fold}.pckl')
+def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, non_zero_diff_slices, mode, view: Views = None, fold=None):
+    # Build fold suffix string
+    fold_suffix = f"_{fold}" if fold is not None else ""
 
-    if empty_slices:
-        pickle.dump(empty_slices, open(empty_file_path, 'wb'))
-    if non_positive_slices:
-        pickle.dump(non_positive_slices, open(non_positive_slices_path, 'wb'))
+    # Build file paths
+    non_zero_diff_slices_path = os.path.join(root_dir, f'non_zero_diff_slices_{phase}{fold_suffix}.pckl')
+    non_zero_pairs_path = os.path.join(root_dir, f'non_zero_pairs_{phase}{fold_suffix}.pckl')
+    additional_pairs_path = os.path.join(root_dir, f'additional_pairs_{phase}{fold_suffix}.pckl')
 
-    data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}_{f"_{view.name}" if view else ""}_{fold}.pckl')
-    if os.path.exists(data_dir_path):
-        # means it has been preprocessed before -> directly load data_dir_paths
-        data_dir_paths = pickle.load(open(data_dir_path, 'rb'))
+    # Handle data_dir_path with optional view name
+    view_suffix = f"_{view.name}" if view else ""
+    data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}{view_suffix}{fold_suffix}.pckl')
+
+    if non_zero_diff_slices:
+        pickle.dump(non_zero_diff_slices, open(non_zero_diff_slices_path, 'wb'))
+
+    if os.path.exists(non_zero_pairs_path) and os.path.exists(additional_pairs_path):
+        # Already preprocessed — load directly
+        non_zero_pairs = pickle.load(open(non_zero_pairs_path, 'rb'))
+        additional_pairs = pickle.load(open(additional_pairs_path, 'rb'))
+        data_dir_paths = non_zero_pairs + additional_pairs
         print(f'Elements in data_dir_paths: {len(data_dir_paths)}')
     else:
-        if not empty_slices:
-            empty_slices = pickle.load(open(empty_file_path, 'rb'))
-        if not non_positive_slices:
-            non_positive_slices = pickle.load(open(non_positive_slices_path, 'rb'))
+        if not non_zero_diff_slices:
+            non_zero_diff_slices = pickle.load(open(non_zero_diff_slices_path, 'rb'))
+
         print(f'Elements in data_dir_paths before filtering empty slices: {len(data_dir_paths)}')
+
         if mode == Mode.STATIC:
-            data_dir_paths = [x for x in data_dir_paths if x not in set(empty_slices + non_positive_slices)]
+            data_dir_paths = [x for x in data_dir_paths if x not in set(non_zero_diff_slices)]
         else:
-            data_dir_paths = [(x_ref, x) for x_ref, x in data_dir_paths if x_ref not in set(empty_slices + non_positive_slices) and x not in set(empty_slices + non_positive_slices)]
+            non_zero_pairs, additional_pairs = balance_non_zero_pairs(
+                phase, data_dir_paths, non_zero_diff_slices, root_dir, fold
+            )
+            data_dir_paths = non_zero_pairs + additional_pairs
 
         print(f'Elements in data_dir_paths after filtering empty slices: {len(data_dir_paths)}')
-        pickle.dump(data_dir_paths, open(data_dir_path, 'wb'))
 
-    return data_dir_paths
+        pickle.dump(data_dir_paths, open(data_dir_path, 'wb'))
+        pickle.dump(non_zero_pairs, open(non_zero_pairs_path, 'wb'))
+        pickle.dump(additional_pairs, open(additional_pairs_path, 'wb'))
+
+    return data_dir_paths, non_zero_pairs, additional_pairs
+
