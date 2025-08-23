@@ -25,7 +25,7 @@ from monai.metrics import DiceMetric
 from model.DualHeadDynUNet import DualHeadDynUNet
 from einops import rearrange
 from monai.inferers import sliding_window_inference
-sys.stdout = open("output.log", "w")
+sys.stdout = open("output2.log", "w")
 
 
 def get_args_parser():
@@ -300,8 +300,10 @@ def train_one_epoch(
             lr_sched.adjust_learning_rate(
                 optimizer, data_iter_step / len(data_loader) + epoch, args
             )
-        samples = rearrange(samples, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-        targets_diff = rearrange(targets_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+        samples = samples.to(device, non_blocking=True)
+        targets_diff = targets_diff.to(device, non_blocking=True)
+        # samples = rearrange(samples, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+        # targets_diff = rearrange(targets_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
 
         with torch.cuda.amp.autocast(enabled=False):
             outputs_diff = model(samples)
@@ -360,7 +362,7 @@ def evaluate(data_loader, model, device, model_type):
     Evaluate the model and calculate metrics using MONAI metrics.
     """
     # Initialize MONAI metrics
-    dice_metric = DiceMetric(include_background=True, reduction="mean", ignore_empty=False)
+    dice_metric = DiceMetric(include_background=False, reduction="mean", ignore_empty=False)
 
     # Loss function
     criterion = CustomDiceLoss3D(include_background=True, reduction="mean", softmax=True, device=device).to(device)
@@ -377,8 +379,10 @@ def evaluate(data_loader, model, device, model_type):
 
     for batch in metric_logger.log_every(data_loader, 10, header):
         images, target_diff = batch
-        images = rearrange(images, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-        target_diff = rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+        images = images.to(device, non_blocking=True)
+        target_diff = target_diff.to(device, non_blocking=True)
+        # images = rearrange(images, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+        # target_diff = rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
 
         # Compute output 
         with torch.cuda.amp.autocast(enabled=False):
@@ -393,8 +397,8 @@ def evaluate(data_loader, model, device, model_type):
             loss = criterion(output_diff, target_diff)
 
         # Compute output to binary mask
-        output_diff = torch.argmax(output_diff, dim=1)#, keepdim=True)
-        target_diff = torch.argmax(target_diff, dim=1)#, keepdim=True)
+        output_diff = torch.argmax(output_diff, dim=1, keepdim=True)
+        target_diff = torch.argmax(target_diff, dim=1, keepdim=True)
 
         # Append results for metrics calculation later
         outPRED_diff = torch.cat((outPRED_diff, output_diff), 0)
@@ -452,10 +456,13 @@ def evaluate_test(data_loader, model, device, model_type):
 
         for batch in metric_logger.log_every(data_loader, 10, header):
             data, target_diff = batch
-            data, target_diff = (
-                rearrange(data, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True),
-                rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-            )
+            data = data.to(device, non_blocking=True)
+            target_diff = target_diff.to(device, non_blocking=True)
+
+            # data, target_diff = (
+            #     rearrange(data, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True),
+            #     rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+            # )
             patient_metrics = torch.zeros(len(metric_fns)).to(device)
 
             output_diff = sliding_window_inference(

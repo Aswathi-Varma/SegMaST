@@ -112,15 +112,27 @@ class DatasetSeg(Dataset):
         #lbl_diff = np.expand_dims(lbl_diff, axis=0)
 
         sample = {"image": image, "label": lbl_diff}
-        
+
+        # # print shape before transformations
+        # print("Shape before transformations:")
+        # for key, value in sample.items():
+        #     print(f"  {key}: {value.shape}")
+
         # Apply optional transformations
         if self.transforms is not None:
             sample = self.transforms(sample)
 
-        # One-hot encode labels
-        x, lbl_diff = self.list_to_tensor(sample, as_one_hot=True, num_classes=2)
-        #lbl_diff = torch.nn.functional.one_hot(sample['label'].long(), num_classes=2).permute(3, 0, 1, 2).float()
+        # # print shape after transformations
+        # print("Shape after transformations:")
+        # for key, value in sample.items():
+        #     print(f"  {key}: {value.shape}")
 
-        x = self._normalize_data(x)
+        # One-hot encode labels
+        #x, lbl_diff = self.list_to_tensor(sample, as_one_hot=True, num_classes=2)
+        lbl_diff = torch.nn.functional.one_hot(sample['label'].long(), num_classes=2).permute(0, 4, 1, 2, 3).squeeze(0)
+
+        x = sample['image'].float()
+
+        # print(f"Final image shape: {x.shape}, Final label shape: {lbl_diff.shape}")
 
         return x, lbl_diff
