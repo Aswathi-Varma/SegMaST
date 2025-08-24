@@ -81,33 +81,23 @@ from scipy import ndimage
 from torch.utils.data.sampler import Sampler
 import numpy as np
 
-def random_rot_flip(image_1, image_2, label_1, label_2):
+def random_rot_flip(image_1, image_2, label):
     k = np.random.randint(0, 4)
-    axis = np.random.randint(1, 3)  # Since C is the first dim, flip along (H, W, D) only
-
-    # Rotate and flip each channel independently
-    image_1 = np.stack([np.rot90(img, k, axes=(1, 2)) for img in image_1], axis=0)
-    image_2 = np.stack([np.rot90(img, k, axes=(1, 2)) for img in image_2], axis=0)
-    label_1 = np.stack([np.rot90(lbl, k, axes=(1, 2)) for lbl in label_1], axis=0)
-    label_2 = np.stack([np.rot90(lbl, k, axes=(1, 2)) for lbl in label_2], axis=0)
-
+    image_1 = np.rot90(image_1, k)
+    image_2 = np.rot90(image_2, k)
+    label = np.rot90(label, k)
+    axis = np.random.randint(0, 2)
     image_1 = np.flip(image_1, axis=axis).copy()
     image_2 = np.flip(image_2, axis=axis).copy()
-    label_1 = np.flip(label_1, axis=axis).copy()
-    label_2 = np.flip(label_2, axis=axis).copy()
+    label = np.flip(label, axis=axis).copy()
+    return image_1, image_2, label
 
-    return image_1, image_2, label_1, label_2
-
-def random_rotate(image_1, image_2, label_1, label_2):
+def random_rotate(image_1, image_2, label):
     angle = np.random.randint(-20, 20)
-
-    # Rotate each channel separately
-    image_1 = np.stack([ndimage.rotate(img, angle, order=0, reshape=False) for img in image_1], axis=0)
-    image_2 = np.stack([ndimage.rotate(img, angle, order=0, reshape=False) for img in image_2], axis=0)
-    label_1 = np.stack([ndimage.rotate(lbl, angle, order=0, reshape=False) for lbl in label_1], axis=0)
-    label_2 = np.stack([ndimage.rotate(lbl, angle, order=0, reshape=False) for lbl in label_2], axis=0)
-
-    return image_1, image_2, label_1, label_2
+    image_1 = ndimage.rotate(image_1, angle, order=0, reshape=False)
+    image_2 = ndimage.rotate(image_2, angle, order=0, reshape=False)
+    label = ndimage.rotate(label, angle, order=0, reshape=False)
+    return image_1, image_2, label
 
 class MS(Dataset):
     """ MS Dataset """
@@ -153,121 +143,103 @@ class MS(Dataset):
 
 class WeightCrop(object):
     """
-    Crop randomly the image and label in a sample while preserving the channel dimension.
-
+    Crop randomly the image in a sample
     Args:
-        output_size (tuple): Desired output size (C, H, W, D).
+    output_size (int): Desired output size
     """
 
     def __init__(self, output_size):
-        self.output_size = output_size  # (C, H, W, D)
+        self.output_size = output_size
 
     def __call__(self, sample):
-        image_1, image_2, label_1, label_2 = sample['image_1'], sample['image_2'], sample['label_1'], sample['label_2']
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
 
-        # Extract dimensions
-        C, H, W, D = image_1.shape
-        out_C, out_H, out_W, out_D = self.output_size
- 
-        assert C == out_C, "Channel dimension must remain unchanged."
+        # pad the sample if necessary
+        if label.shape[0] <= self.output_size[0] or label.shape[1] <= self.output_size[1] or label.shape[2] <= self.output_size[2]:
+            pw = max((self.output_size[0] - label.shape[0]) // 2 + 3, 0)
+            ph = max((self.output_size[1] - label.shape[1]) // 2 + 3, 0)
+            pd = max((self.output_size[2] - label.shape[2]) // 2 + 3, 0)
+            image_1 = np.pad(image_1, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+            image_2 = np.pad(image_2, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+            label = np.pad(label, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
 
-        # Pad if necessary
-        if H < out_H or W < out_W or D < out_D:
-            pad_h = max((out_H - H) // 2 + 3, 0)
-            pad_w = max((out_W - W) // 2 + 3, 0)
-            pad_d = max((out_D - D) // 2 + 3, 0)
-            
-            pad_width = [(0, 0), (pad_h, pad_h), (pad_w, pad_w), (pad_d, pad_d)]  # Keep C unchanged
-            
-            image_1 = np.pad(image_1, pad_width, mode='constant', constant_values=0)
-            image_2 = np.pad(image_2, pad_width, mode='constant', constant_values=0)
-            label_1 = np.pad(label_1, pad_width, mode='constant', constant_values=0)  
-            label_2 = np.pad(label_2, pad_width, mode='constant', constant_values=0)
+        (w, h, d) = image_1.shape
+        if label.sum() > 0:
+            mask = np.nonzero(label)
+            num_label_pixel = mask[0].shape[0]
+            center_index =np.random.randint(0, num_label_pixel-1)
+            center_x, center_y, center_z = mask[0][center_index], mask[1][center_index], mask[2][center_index]
+            w1 = np.random.randint(-10, 10)+self.output_size[0]//2
+            h1 = np.random.randint(-10, 10)+self.output_size[1]//2
+            d1 = np.random.randint(-10, 10)+self.output_size[2]//2
+            lefttop_x, lefttop_y, lefttop_z = center_x-w1, center_y-h1, center_z-d1
+            minx = max(lefttop_x, 0)
+            miny = max(lefttop_y, 0)
+            minz = max(lefttop_z, 0)
+            maxx = minx +  self.output_size[0]
+            maxy = miny +  self.output_size[1]
+            maxz = minz +  self.output_size[2]
+            if maxx>= w or maxy >= h or maxz >=d:
+                maxx = min(maxx, w-1)
+                maxy = min(maxy, h-1)
+                maxz = min(maxz, d-1)
+                minx = maxx - self.output_size[0]
+                miny = maxy - self.output_size[1]
+                minz = maxz - self.output_size[2]
+            label = label[minx:maxx, miny:maxy, minz:maxz]
+            image_1 = image_1[minx:maxx, miny:maxy, minz:maxz]
+            image_2 = image_2[minx:maxx, miny:maxy, minz:maxz]
+            assert(label.shape == self.output_size)
+        else:
+            w1 = np.random.randint(0, w - self.output_size[0])
+            h1 = np.random.randint(0, h - self.output_size[1])
+            d1 = np.random.randint(0, d - self.output_size[2])
 
-        # Get updated shape after padding
-        _, H, W, D = image_1.shape
-        
-        if label_2.sum() > 0:  # If label_2 contains lesions
-            mask = np.nonzero(label_2)  # Find the coordinates of label_2 lesions
-            num_label_pixel = mask[1].shape[0]  # Channel-independent nonzero count
-            center_index = np.random.randint(0, num_label_pixel)
-            center_x, center_y, center_z = mask[1][center_index], mask[2][center_index], mask[3][center_index]
+            label = label[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            image_1 = image_1[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            image_2 = image_2[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            assert(label.shape == self.output_size)
 
-            w1 = np.random.randint(-10, 10) + out_H // 2
-            h1 = np.random.randint(-10, 10) + out_W // 2
-            d1 = np.random.randint(-10, 10) + out_D // 2
-
-            minx = max(center_x - w1, 0)
-            miny = max(center_y - h1, 0)
-            minz = max(center_z - d1, 0)
-            maxx = min(minx + out_H, H)
-            maxy = min(miny + out_W, W)
-            maxz = min(minz + out_D, D)
-
-            minx, maxx = maxx - out_H, maxx
-            miny, maxy = maxy - out_W, maxy
-            minz, maxz = maxz - out_D, maxz
-
-        else:  # If label_2 does not contain lesions, crop around label_1 lesions
-            mask = np.nonzero(label_1)  # Find the coordinates of label_1 lesions
-            num_label_pixel = mask[1].shape[0]  # Channel-independent nonzero count
-            center_index = np.random.randint(0, num_label_pixel)
-            center_x, center_y, center_z = mask[1][center_index], mask[2][center_index], mask[3][center_index]
-
-            w1 = np.random.randint(-10, 10) + out_H // 2
-            h1 = np.random.randint(-10, 10) + out_W // 2
-            d1 = np.random.randint(-10, 10) + out_D // 2
-
-            minx = max(center_x - w1, 0)
-            miny = max(center_y - h1, 0)
-            minz = max(center_z - d1, 0)
-            maxx = min(minx + out_H, H)
-            maxy = min(miny + out_W, W)
-            maxz = min(minz + out_D, D)
-
-            minx, maxx = maxx - out_H, maxx
-            miny, maxy = maxy - out_W, maxy
-            minz, maxz = maxz - out_D, maxz
-
-        # Apply cropping
-        image_1 = image_1[:, minx:maxx, miny:maxy, minz:maxz]
-        image_2 = image_2[:, minx:maxx, miny:maxy, minz:maxz]
-        label_1 = label_1[:, minx:maxx, miny:maxy, minz:maxz]
-        label_2 = label_2[:, minx:maxx, miny:maxy, minz:maxz]
-
-        # Return the cropped sample
-        return {'image_1': image_1, 'image_2': image_2, 'label_1': label_1, 'label_2': label_2}
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
 
 
 class RandomRotFlip(object):
     """
     Crop randomly flip the dataset in a sample
+    Args:
+    output_size (int): Desired output size
     """
 
     def __call__(self, sample):
-        image_1, image_2, label_1, label_2 = sample['image_1'], sample['image_2'], sample['label_1'], sample['label_2']
-        image_1, image_2, label_1, label_2 = random_rot_flip(image_1, image_2, label_1, label_2)
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1, image_2, label = random_rot_flip(image_1, image_2, label)
 
-        return {'image_1': image_1, 'image_2': image_2, 'label_1': label_1, 'label_2': label_2}
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
 
 class RandomRot(object):
     """
     Crop randomly flip the dataset in a sample
+    Args:
+    output_size (int): Desired output size
     """
 
     def __call__(self, sample):
-        image_1, image_2, label_1, label_2 = sample['image_1'], sample['image_2'], sample['label_1'], sample['label_2']
-        image_1, image_2, label_1, label_2 = random_rotate(image_1, image_2, label_1, label_2)
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1, image_2, label = random_rotate(image_1, image_2, label)
 
-        return {'image_1': image_1, 'image_2': image_2, 'label_1': label_1, 'label_2': label_2}
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
+
 
 class ToTensor(object):
     """Convert ndarrays in sample to Tensors."""
 
     def __call__(self, sample):
-        image_1, image_2, label_1, label_2 = sample['image_1'], sample['image_2'], sample['label_1'], sample['label_2']
-        
-        return {'image_1': torch.from_numpy(image_1).float(), 'image_2': torch.from_numpy(image_2).float(), 'label_1': torch.from_numpy(label_1).long(), 'label_2': torch.from_numpy(label_2).long()}
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1 = image_1.reshape(1, image_1.shape[0], image_1.shape[1], image_1.shape[2]).astype(np.float32)
+        image_2 = image_2.reshape(1, image_2.shape[0], image_2.shape[1], image_2.shape[2]).astype(np.float32)
+
+        return {'image_1': torch.from_numpy(image_1), 'image_2': torch.from_numpy(image_2), 'label': torch.from_numpy(label).long()}
+
 
 class TwoStreamBatchSampler(Sampler):
     """Iterate two sets of indices
@@ -320,12 +292,10 @@ def get_transforms_coact(mode, patch_size):
         transform =transforms.Compose(
             [RandomRotFlip(), RandomRot(), WeightCrop(patch_size), ToTensor()]
         )
-    elif mode == "val":
-        transform = transforms.Compose(
-            [WeightCrop(patch_size)]
-        )
     else:
-        transform = None
+        transform = transforms.Compose(
+            [WeightCrop(patch_size), ToTensor()]
+        )
     return transform
 
 def get_task_transforms(mode):
@@ -384,10 +354,10 @@ class ConditionalRandCropByPosNegLabeld(MapTransform):
     def __call__(self, data):
         label = data[self.label_key]
         label_sum = label.sum().item()  # Use PyTorch
-        
+
         # print if label_sum is zero
-        # if label_sum == 0:
-        #     print(f"Warning: label_sum is zero for {self.label_key}. Using reduced samples.")
+        if label_sum == 0:
+            print(f"Warning: label_sum is zero for {self.label_key}. Using reduced samples.")
 
         dynamic_samples = self.num_samples if label_sum > 0 else self.reduced_samples_if_empty
 
@@ -408,16 +378,16 @@ def get_task_transformsn(mode):
     
         other_transforms = [
             
-            # ConditionalRandCropByPosNegLabeld(
-            #     keys=["image", "label"],
-            #     label_key='label',
-            #     image_key='image',
-            #     spatial_size=(96, 96, 96),
-            #     pos=1.0,
-            #     neg=0.0,
-            #     num_samples=4,
-            #     reduced_samples_if_empty=1
-            # ),
+            ConditionalRandCropByPosNegLabeld(
+                keys=["image", "label"],
+                label_key='label',
+                image_key='image',
+                spatial_size=(96, 96, 96),
+                pos=0.8,
+                neg=0.2,
+                num_samples=4,
+                reduced_samples_if_empty=1
+            ),
             RandZoomd(
                 keys=["image", "label"],
                 min_zoom=0.9,

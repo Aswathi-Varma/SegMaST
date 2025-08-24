@@ -13,7 +13,7 @@ import argparse
 from torch.utils.tensorboard import SummaryWriter
 import wandb
 from dataset.DatasetSeg3D import DatasetSeg
-from utils.transforms import get_task_transformsn
+from utils.transforms import get_transforms_coact
 from torch.utils.data import DataLoader, Sampler
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
@@ -25,7 +25,46 @@ from monai.metrics import DiceMetric
 from model.DualHeadDynUNet import DualHeadDynUNet
 from einops import rearrange
 from monai.inferers import sliding_window_inference
+from monai.losses import DiceFocalLoss
+
 sys.stdout = open("output2.log", "w")
+
+
+def normalize_slice(slice_np):
+    min_val = slice_np.min()
+    max_val = slice_np.max()
+    if max_val > min_val:
+        slice_np = (slice_np - min_val) / (max_val - min_val)
+    else:
+        slice_np = np.zeros_like(slice_np)
+    return slice_np
+
+def log_predictions_to_wandb(samples, step_name, epoch, device='cuda'):
+    with torch.no_grad():
+        image_1 = samples['image_1'].to(device)
+        image_2 = samples['image_2'].to(device)
+        pred = samples['pred'].to(device)
+        label = samples['label'].to(device)
+
+        logs = {}
+        for i in range(min(4, image_1.shape[0])):
+            img_1 = image_1[i].cpu().squeeze().numpy()
+            img_2 = image_2[i].cpu().squeeze().numpy()
+            label = label[i].cpu().squeeze().numpy()
+            pred = pred[i].cpu().squeeze().numpy()
+
+            # Pick informative slice: prefer label if non-empty, else fallback to middle slice
+            if (label != 0).sum() > 0:
+                z = (label != 0).sum(axis=(0, 1)).argmax()
+            else:
+                z = img_1.shape[-1] // 2
+            logs[f"{step_name}/sample_{i}_epoch_{epoch}"] = [
+                wandb.Image(normalize_slice(img_1[:, :, z]), caption="Image BL"),
+                wandb.Image(normalize_slice(img_2[:, :, z]), caption="Image PR"),
+                wandb.Image(label[:, :, z], caption="Label"),
+                wandb.Image(pred[:, :, z], caption="Pred"),
+            ]
+        wandb.log(logs, step=epoch)
 
 
 def get_args_parser():
@@ -60,6 +99,9 @@ def get_args_parser():
     )
     parser.add_argument(
         "--batch_size", default=1, type=int, help="Batch size for training"
+    )
+    parser.add_argument(
+        "--patch_size", default=80, type=int, help="Patch size for aug"
     )
     parser.add_argument(
         "--lr",
@@ -166,6 +208,7 @@ def get_args_parser():
         default=0.75,
         help="layer-wise learning rate decay (default: 0.75)",
     )
+
     return parser
 
 
@@ -302,9 +345,7 @@ def train_one_epoch(
             )
         samples = samples.to(device, non_blocking=True)
         targets_diff = targets_diff.to(device, non_blocking=True)
-        # samples = rearrange(samples, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-        # targets_diff = rearrange(targets_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-
+        
         with torch.cuda.amp.autocast(enabled=False):
             outputs_diff = model(samples)
             loss = criterion(outputs_diff, targets_diff)
@@ -346,6 +387,20 @@ def train_one_epoch(
             log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
+        # Convert to binary masks for logging
+        label = torch.argmax(targets_diff, dim=1)
+        pred = torch.argmax(outputs_diff, dim=1)
+        image_1, image_2 = samples[:,0], samples[:,1]
+        
+        sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
+        
+        if (data_iter_step + 1) % (4 * accum_iter) == 0:
+            log_predictions_to_wandb(
+                    samples=sample_dict,
+                    step_name="train_images",
+                    epoch=epoch,
+                    )
+
         del samples, targets_diff
         sys.stdout.flush()
         torch.cuda.empty_cache()
@@ -365,7 +420,7 @@ def evaluate(data_loader, model, device, model_type):
     dice_metric = DiceMetric(include_background=False, reduction="mean", ignore_empty=False)
 
     # Loss function
-    criterion = CustomDiceLoss3D(include_background=True, reduction="mean", softmax=True, device=device).to(device)
+    criterion = DiceFocalLoss(include_background = False, reduction = "mean", softmax = True)
 
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = "Test:"
@@ -381,17 +436,11 @@ def evaluate(data_loader, model, device, model_type):
         images, target_diff = batch
         images = images.to(device, non_blocking=True)
         target_diff = target_diff.to(device, non_blocking=True)
-        # images = rearrange(images, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-        # target_diff = rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
-
+        
         # Compute output 
         with torch.cuda.amp.autocast(enabled=False):
             # output_diff = sliding_window_inference(
-            #     inputs=images,
-            #     roi_size=(96,96,96),
-            #     sw_batch_size=4,
-            #     predictor=model,
-            #     overlap=0.5,
+            #     images, roi_size=(80,80,80), sw_batch_size=4, predictor=model, overlap=0.5
             # )
             output_diff = model(images)
             loss = criterion(output_diff, target_diff)
@@ -406,7 +455,13 @@ def evaluate(data_loader, model, device, model_type):
 
         # Update loss logger
         metric_logger.update(loss=loss.item())
-        sys.stdout.flush()
+
+        # Log images in wandb
+        log_predictions_to_wandb(
+            samples={'image_1': images[:, 0], 'image_2': images[:, 1], 'label': target_diff, 'pred': output_diff},
+            step_name="val_images",
+            epoch=0,
+        )
 
     # Compute metrics on the accumulated predictions and targets
     dice_score_diff = dice_metric(outPRED_diff, outGT_diff)
@@ -619,6 +674,7 @@ def main(args):
     # Initialize logging directories
     output_dir = os.path.join(args.output_dir, "checkpoints")
     os.makedirs(output_dir, exist_ok=True)
+    patch_size = (args.patch_size, args.patch_size, args.patch_size)
 
     if args.log_dir is not None:
         log_dir = os.path.join(args.log_dir)
@@ -631,7 +687,7 @@ def main(args):
     train_data = DatasetSeg(
         args.data_dir,
         train_set,
-        transforms=get_task_transformsn("train"),
+        transforms=get_transforms_coact("train", patch_size),
         phase="train",
         preprocess=args.preprocess,
         view=None,
@@ -640,7 +696,7 @@ def main(args):
     test_data = DatasetSeg(
         args.data_dir,
         test_set,
-        transforms=get_task_transformsn("test"),
+        transforms=get_transforms_coact("test", (192, 224, 192)),
         phase="test",
         preprocess=args.preprocess,
         view=None,
@@ -679,7 +735,7 @@ def main(args):
     #     param.requires_grad = True
 
     optimizer = torch.optim.AdamW(model_.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    criterion = CustomDiceLoss3D(include_background=True, reduction="mean", softmax=True, device=device).to(device)
+    criterion = DiceFocalLoss(include_background = False, reduction = "mean", softmax = True).to(device)
     loss_scaler = NativeScaler()
 
     log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
@@ -704,11 +760,11 @@ def main(args):
             mix_up_fn=None,
         )
 
-        train_val_stats = evaluate(train_dataloader, model_, device, args.model_type)
+        #train_val_stats = evaluate(train_dataloader, model_, device, args.model_type)
         val_stats = evaluate(test_dataloader, model_, device, args.model_type)
 
-        print(f"Dice diff - Train: {train_val_stats['dice_diff']:.6f}, Val: {val_stats['dice_diff']:.6f}")
-        print(f"Loss - Train: {train_val_stats['loss']:.6f}, Val: {val_stats['loss']:.6f}")
+        print(f"Dice diff - Val: {val_stats['dice_diff']:.6f}")
+        print(f"Loss - Val: {val_stats['loss']:.6f}")
 
         max_dice = select_best_model(
             args=args,
@@ -821,6 +877,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    # wandb.init(project="test", name="dynunet_ft", group="test", config=args, sync_tensorboard=True)
+    wandb.init(project="seg-ms", name="dynunet", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

@@ -73,8 +73,9 @@ class CustomDiceLoss3D(nn.Module):
         self.dice_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
 
     def forward(self, output_diff, target_diff):
-        output_diff = output_diff.squeeze()
-        target_diff = target_diff.squeeze()
+
+        # output_diff = output_diff.squeeze()
+        # target_diff = target_diff.squeeze()
 
         loss1 = self.dice_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
 

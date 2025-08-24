@@ -92,47 +92,33 @@ class DatasetSeg(Dataset):
 
         data_dir_paths = self.data_dir_paths
 
-        # Load longitudinal 3D images
-        for tp_idx, tp_path in enumerate(data_dir_paths[idx]):
-            img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
-            #img = np.load(os.path.join(tp_path, 'img.npy'))
-            #img = self._normalize_data(img)
-            
-            if tp_idx == 1:  # Second timepoint
-                lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64).unsqueeze(0)
-                #lbl_diff = np.load(os.path.join(tp_path, 'label_diff.npy'))
+        # ------------------------------------------------
+        # Load longitudinal 3D images 
+        tp_paths = data_dir_paths[idx]
+        # tp0
+        img0 = np.load(os.path.join(tp_paths[0], "img.npy"))         # [H, W, D] 
+        # tp1
+        img1 = np.load(os.path.join(tp_paths[1], "img.npy"))
+        lbl_diff = np.load(os.path.join(tp_paths[1], "label_diff.npy"))  # [H, W, D] 
 
-            x.append(img)
+        # build sample with separate keys (no lists)
+        sample = {
+            "image_1": img0,
+            "image_2": img1,
+            "label":   lbl_diff,
+        }
 
-        image = torch.stack(x, dim=0)#.squeeze(1)
-        # list to numpy
-        #image = np.stack([img for img in x], axis=0)
-
-        # Unsqueeze labels
-        #lbl_diff = np.expand_dims(lbl_diff, axis=0)
-
-        sample = {"image": image, "label": lbl_diff}
-
-        # # print shape before transformations
-        # print("Shape before transformations:")
-        # for key, value in sample.items():
-        #     print(f"  {key}: {value.shape}")
-
-        # Apply optional transformations
         if self.transforms is not None:
             sample = self.transforms(sample)
 
-        # # print shape after transformations
-        # print("Shape after transformations:")
-        # for key, value in sample.items():
-        #     print(f"  {key}: {value.shape}")
+        i1 = sample["image_1"]  # [C, H, W, D]
+        i2 = sample["image_2"]   # [C, H, W, D]
+        x = torch.cat([i1, i2], dim=0)
 
-        # One-hot encode labels
-        #x, lbl_diff = self.list_to_tensor(sample, as_one_hot=True, num_classes=2)
-        lbl_diff = torch.nn.functional.one_hot(sample['label'].long(), num_classes=2).permute(0, 4, 1, 2, 3).squeeze(0)
-
-        x = sample['image'].float()
-
-        # print(f"Final image shape: {x.shape}, Final label shape: {lbl_diff.shape}")
+        lbl_diff = F.one_hot(sample['label'], num_classes=2).permute(3, 0, 1, 2).contiguous().float()
 
         return x, lbl_diff
+        
+
+
+

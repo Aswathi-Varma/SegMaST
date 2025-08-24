@@ -192,30 +192,30 @@ def pad_to_largest_dimension(data_path, label = False):
     if label:
         data[data != 0] = 1
     
-    # Get the dimensions of the data
-    x_dim, y_dim, z_dim = data.shape
+    # # Get the dimensions of the data
+    # x_dim, y_dim, z_dim = data.shape
     
-    # Find the largest dimension
-    max_dim = 240
+    # # Find the largest dimension
+    # max_dim = 240
     
-    # Calculate the padding required for each axis to center the data
-    x_pad_before = (max_dim - x_dim) // 2
-    x_pad_after = max_dim - x_dim - x_pad_before
+    # # Calculate the padding required for each axis to center the data
+    # x_pad_before = (max_dim - x_dim) // 2
+    # x_pad_after = max_dim - x_dim - x_pad_before
     
-    y_pad_before = (max_dim - y_dim) // 2
-    y_pad_after = max_dim - y_dim - y_pad_before
+    # y_pad_before = (max_dim - y_dim) // 2
+    # y_pad_after = max_dim - y_dim - y_pad_before
     
-    z_pad_before = (max_dim - z_dim) // 2
-    z_pad_after = max_dim - z_dim - z_pad_before
+    # z_pad_before = (max_dim - z_dim) // 2
+    # z_pad_after = max_dim - z_dim - z_pad_before
     
-    # Pad the data to the largest dimension
-    padded_data = np.pad(data, 
-                         ((x_pad_before, x_pad_after), 
-                          (y_pad_before, y_pad_after), 
-                          (z_pad_before, z_pad_after)), 
-                         mode='constant', constant_values=0)
+    # # Pad the data to the largest dimension
+    # padded_data = np.pad(data, 
+    #                      ((x_pad_before, x_pad_after), 
+    #                       (y_pad_before, y_pad_after), 
+    #                       (z_pad_before, z_pad_after)), 
+    #                      mode='constant', constant_values=0)
     
-    return padded_data
+    return data
 
 def crop_to_smallest_dimension(data_path):
     # Load the NIfTI file
