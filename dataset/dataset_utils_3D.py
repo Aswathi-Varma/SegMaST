@@ -153,10 +153,7 @@ def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
             for modality in list(Modalities):
                 _, value = modality.name, modality.value
                 data_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_{value}-{timestep}.nii.gz'
-                transformed_data = pad_to_largest_dimension(data_path)
-                #normalized_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
-                normalized_data = (transformed_data - np.mean(transformed_data)) / np.std(transformed_data)
-                data = normalized_data
+                data = pad_to_largest_dimension(data_path)
                 print("data shape:", data.shape)
 
             # Create folders and save images

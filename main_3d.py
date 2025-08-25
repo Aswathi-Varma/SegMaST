@@ -9,6 +9,7 @@ import time
 import nibabel
 import numpy as np
 import torch
+from timm.optim import optim_factory
 import argparse
 from torch.utils.tensorboard import SummaryWriter
 import wandb
@@ -50,19 +51,19 @@ def log_predictions_to_wandb(samples, step_name, epoch, device='cuda'):
         for i in range(min(4, image_1.shape[0])):
             img_1 = image_1[i].cpu().squeeze().numpy()
             img_2 = image_2[i].cpu().squeeze().numpy()
-            label = label[i].cpu().squeeze().numpy()
-            pred = pred[i].cpu().squeeze().numpy()
+            lbl = label[i].cpu().squeeze().numpy()
+            prd = pred[i].cpu().squeeze().numpy()
 
             # Pick informative slice: prefer label if non-empty, else fallback to middle slice
-            if (label != 0).sum() > 0:
-                z = (label != 0).sum(axis=(0, 1)).argmax()
+            if (lbl != 0).sum() > 0:
+                z = (lbl != 0).sum(axis=(0, 1)).argmax()
             else:
                 z = img_1.shape[-1] // 2
             logs[f"{step_name}/sample_{i}_epoch_{epoch}"] = [
                 wandb.Image(normalize_slice(img_1[:, :, z]), caption="Image BL"),
                 wandb.Image(normalize_slice(img_2[:, :, z]), caption="Image PR"),
-                wandb.Image(label[:, :, z], caption="Label"),
-                wandb.Image(pred[:, :, z], caption="Pred"),
+                wandb.Image(lbl[:, :, z], caption="Label"),
+                wandb.Image(prd[:, :, z], caption="Pred"),
             ]
         wandb.log(logs, step=epoch)
 
@@ -98,17 +99,24 @@ def get_args_parser():
         "--out_channels", default=2, type=int, help="Number of channels in the output"
     )
     parser.add_argument(
-        "--batch_size", default=1, type=int, help="Batch size for training"
+        "--batch_size", default=4, type=int, help="Batch size for training"
     )
     parser.add_argument(
         "--patch_size", default=80, type=int, help="Patch size for aug"
     )
     parser.add_argument(
+        "--blr",
+        type=float,
+        default=1e-2,
+        metavar="LR",
+        help="learning rate (base lr)",
+    )
+    parser.add_argument(
         "--lr",
         type=float,
-        default=1e-3,
+        default=None,
         metavar="LR",
-        help="learning rate (absolute lr)",
+        help="learning rate (actual lr)",
     )
     parser.add_argument("--lr_decay", action="store_true", help="enable lr decay")
     parser.add_argument(
@@ -119,7 +127,7 @@ def get_args_parser():
         help="lower lr bound for cyclic schedulers that hit 0",
     )
     parser.add_argument(
-        "--epochs", default=200, type=int, help="Number of epochs to train"
+        "--epochs", default=1000, type=int, help="Number of epochs to train"
     )
     parser.add_argument(
         "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
@@ -706,6 +714,7 @@ def main(args):
     train_dataloader = DataLoader(
         train_data,
         batch_size=args.batch_size,
+        shuffle=True,
         num_workers=args.num_workers,
         pin_memory=args.pin_mem,
     )
@@ -719,6 +728,10 @@ def main(args):
 
     # Load model and pretrained weights
     model_ = get_network_new(args).to(device)
+    model_without_ddp = model_
+    num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+    print(f"Model size: {num_params:.2f}M")
+
     # checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
     # checkpoint_path = "/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/checkpoint-fold_0_min_loss_model.pth"
     # checkpoint = torch.load(checkpoint_path, map_location="cpu")
@@ -733,9 +746,32 @@ def main(args):
     # # Unfreeze all layers
     # for param in model_.parameters():
     #     param.requires_grad = True
+    
+    eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-    optimizer = torch.optim.AdamW(model_.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    criterion = DiceFocalLoss(include_background = False, reduction = "mean", softmax = True).to(device)
+    if args.lr is None:  # only base_lr is specified
+            args.lr = args.blr * eff_batch_size / 256
+
+    print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+    print("actual lr: %.2e" % args.lr)
+
+    param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+    optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+    loss_scaler = NativeScaler()
+    
+    criterion = DiceFocalLoss(
+    include_background=False,
+    softmax=True,
+    to_onehot_y=False,
+    reduction="mean",
+    batch=True,
+    lambda_dice=1.0,
+    lambda_focal=0.5,
+    gamma=2.0,
+    smooth_nr=0.0,
+    smooth_dr=1e-5,
+    ).to(device)
+    
     loss_scaler = NativeScaler()
 
     log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
@@ -818,8 +854,6 @@ def main(args):
         device=device,
         model_type=args.model_type,
     )
-
-
 
 def select_best_model(
     args,

@@ -97,9 +97,11 @@ class DatasetSeg(Dataset):
         tp_paths = data_dir_paths[idx]
         # tp0
         img0 = np.load(os.path.join(tp_paths[0], "img.npy"))         # [H, W, D] 
+        img0 = self._normalize_data(img0)
         # tp1
         img1 = np.load(os.path.join(tp_paths[1], "img.npy"))
-        lbl_diff = np.load(os.path.join(tp_paths[1], "label_diff.npy"))  # [H, W, D] 
+        img1 = self._normalize_data(img1)
+        lbl_diff = np.load(os.path.join(tp_paths[1], "label_diff.npy"))  # [H, W, D]
 
         # build sample with separate keys (no lists)
         sample = {
