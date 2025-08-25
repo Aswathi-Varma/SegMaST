@@ -70,17 +70,48 @@ class CustomDiceLoss3D(nn.Module):
             device (str): Device to run the loss function on.
         """
         super(CustomDiceLoss3D, self).__init__()
-        self.dice_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
+        self.device = device
+        self.num_zero = 2
+        self.dice_loss = DiceFocalLoss(
+                        include_background=include_background,
+                        softmax=softmax,
+                        reduction=reduction,
+                        to_onehot_y=False,
+                        batch=False,
+                        lambda_dice=1.0,
+                        lambda_focal=0.5,
+                        gamma=2.0,
+                        smooth_nr=0.0,
+                        smooth_dr=1e-5,
+                        ).to(device)
 
     def forward(self, output_diff, target_diff):
+        # loss: shape [B, C] (common) or [B]; make it [B]
+        loss = self.dice_loss(output_diff, target_diff)
+        if loss.ndim > 1:
+            loss = loss.mean(dim=1)  # average over classes -> [B]
 
-        # output_diff = output_diff.squeeze()
-        # target_diff = target_diff.squeeze()
+        # has any non-background? (use one-hot directly, faster than argmax)
+        # assumes target_diff shape [B, C, H, W, D], background=channel 0
+        has_fg = target_diff[:, 1:].sum(dim=(1, 2, 3, 4)) > 0  # [B]
 
-        loss1 = self.dice_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
+        # separate
+        loss_nonzero = loss[has_fg]
+        loss_zero    = loss[~has_fg]
 
-        total_loss = loss1.mean()
-        return total_loss
+        # keep up to K zero cases (random or hardest; choose one)
+        if loss_zero.numel():
+            k = min(self.num_zero, loss_zero.shape[0])
+            # Option A: random zeros
+            idx = torch.randperm(loss_zero.shape[0], device=loss.device)[:k]
+            loss_zero = loss_zero[idx]
+
+        if loss_nonzero.numel() and loss_zero.numel():
+            return torch.cat([loss_nonzero, loss_zero], dim=0).mean()
+        if loss_nonzero.numel():
+            return loss_nonzero.mean()
+        # only zeros this step
+        return loss_zero.mean() if loss_zero.numel() else loss.mean()
 
 class SimpleDiceFocalLoss(nn.Module):
     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):

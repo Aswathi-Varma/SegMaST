@@ -27,7 +27,7 @@ from model.DualHeadDynUNet import DualHeadDynUNet
 from einops import rearrange
 from monai.inferers import sliding_window_inference
 from monai.losses import DiceFocalLoss
-
+from utils import test_patch
 sys.stdout = open("output2.log", "w")
 
 
@@ -720,7 +720,7 @@ def main(args):
     )
     test_dataloader = DataLoader(
         test_data,
-        batch_size=args.batch_size,
+        batch_size=1,
         shuffle=False,
         num_workers=args.num_workers,
         pin_memory=args.pin_mem,
@@ -758,20 +758,9 @@ def main(args):
     param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
     optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
     loss_scaler = NativeScaler()
-    
-    criterion = DiceFocalLoss(
-    include_background=False,
-    softmax=True,
-    to_onehot_y=False,
-    reduction="mean",
-    batch=True,
-    lambda_dice=1.0,
-    lambda_focal=0.5,
-    gamma=2.0,
-    smooth_nr=0.0,
-    smooth_dr=1e-5,
-    ).to(device)
-    
+
+    criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
+
     loss_scaler = NativeScaler()
 
     log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
@@ -796,11 +785,10 @@ def main(args):
             mix_up_fn=None,
         )
 
-        #train_val_stats = evaluate(train_dataloader, model_, device, args.model_type)
-        val_stats = evaluate(test_dataloader, model_, device, args.model_type)
+        model_.eval()
+        dice_sample = test_patch.var_all_case(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
 
-        print(f"Dice diff - Val: {val_stats['dice_diff']:.6f}")
-        print(f"Loss - Val: {val_stats['loss']:.6f}")
+        print(f"Dice diff - Val: {dice_sample:.6f}")
 
         max_dice = select_best_model(
             args=args,
@@ -809,30 +797,18 @@ def main(args):
             max_val=max_dice,
             model=model_,
             optimizer=optimizer,
-            cur_val=val_stats["dice_diff"],
+            cur_val=dice_sample,
             model_name="best_dice_model",
             output_dir=output_dir,
         )
-        min_loss = select_min_loss_model(
-            args=args,
-            epoch=epoch,
-            loss_scaler=loss_scaler,
-            min_val=min_loss,
-            model=model_,
-            optimizer=optimizer,
-            cur_val=val_stats["loss"],
-            model_name="min_loss_model",
-            output_dir=output_dir,
-        )
 
-        log_writer_train.add_scalar("ft/loss", val_stats["loss"], epoch)
-        log_writer_train.add_scalar("ft/dice_diff", val_stats["dice_diff"], epoch)
+        log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+        log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
 
         if misc.is_main_process():
             log_writer_train.flush()
             log_stats = {
                 **{f"train_{k}": v for k, v in train_stats.items()},
-                **{f"train_val_{k}": v for k, v in val_stats.items()},
                 "epoch": epoch,
             }
             with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
@@ -911,6 +887,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    wandb.init(project="seg-ms", name="dynunet", config=args, sync_tensorboard=True)
+    wandb.init(project="seg-ms", name="dynunet-neweval", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

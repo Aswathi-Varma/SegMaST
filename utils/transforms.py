@@ -294,7 +294,7 @@ def get_transforms_coact(mode, patch_size):
         )
     else:
         transform = transforms.Compose(
-            [WeightCrop(patch_size), ToTensor()]
+            [ToTensor()]
         )
     return transform
 

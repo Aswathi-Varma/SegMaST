@@ -18,7 +18,7 @@ class DualHeadDynUNet(nn.Module):
             kernel_size=encoderSettings["kernel_size"],
             strides=encoderSettings["strides"],
             upsample_kernel_size=encoderSettings["upsample_kernel_size"],
-            filters=(32, 64, 128, 256, 256),  
+            filters=(32, 64, 128, 256, 256),
         )
 
     def forward(self, x):
