@@ -10,28 +10,56 @@ import nibabel
 import numpy as np
 import torch
 import argparse
+from timm.optim import optim_factory
 from scipy.ndimage import rotate
 from torch.utils.tensorboard import SummaryWriter
 import wandb
 from dataset.DatasetSeg import DatasetSeg
+from utils import test_patch_2d as test_patch
 from utils.transforms import get_transforms_2d
 from torch.utils.data import DataLoader, Sampler
 from model.SegMaSTN import SegMaSTN
-from model.SegFormer import SegFormer
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
 import utils.lr_sched as lr_sched
-from utils.vivim_loss import CustomDiceFocalLossN
+from utils.vivim_loss import CustomDiceLoss
 from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, EvalPPV, EvalVolumeDifference, EvalLFPR, EvalLTPR
 from utils.processing import postprocessing
-from monai.networks.nets import UNet
-from timm.optim import optim_factory
-from torch.nn import CrossEntropyLoss
-from monai.metrics import DiceMetric, ConfusionMatrixMetric
+from monai.metrics import DiceMetric
 import torchvision.transforms as T
 import utils.lr_decay as lrd
-sys.stdout = open("output_segmast.log", "w")
+sys.stdout = open("/root/STLesSeg-MSSEG2/output_segmast.log", "w")
 
+def normalize_slice(slice_np):
+    min_val = slice_np.min()
+    max_val = slice_np.max()
+    if max_val > min_val:
+        slice_np = (slice_np - min_val) / (max_val - min_val)
+    else:
+        slice_np = np.zeros_like(slice_np)
+    return slice_np
+
+def log_predictions_to_wandb(samples, step_name, epoch, device='cuda'):
+    with torch.no_grad():
+        image_1 = samples['image_1'].to(device)
+        image_2 = samples['image_2'].to(device)
+        pred = samples['pred'].to(device)
+        label = samples['label'].to(device)
+
+        logs = {}
+        for i in range(min(4, image_1.shape[0])):
+            img_1 = image_1[i].cpu().squeeze().numpy()
+            img_2 = image_2[i].cpu().squeeze().numpy()
+            lbl = label[i].cpu().squeeze().numpy()
+            prd = pred[i].cpu().squeeze().numpy()
+
+            logs[f"{step_name}/sample_{i}_epoch_{epoch}"] = [
+                wandb.Image(normalize_slice(img_1), caption="Image BL"),
+                wandb.Image(normalize_slice(img_2), caption="Image PR"),
+                wandb.Image(lbl, caption="Label"),
+                wandb.Image(prd, caption="Pred"),
+            ]
+        wandb.log(logs, step=epoch)
 
 def get_args_parser():
     parser = argparse.ArgumentParser("MSLesSeg training", add_help=False)
@@ -67,11 +95,21 @@ def get_args_parser():
         "--batch_size", default=32, type=int, help="Batch size for training"
     )
     parser.add_argument(
+        "--patch_size", default=80, type=int, help="Patch size for aug"
+    )
+    parser.add_argument(
+        "--blr",
+        type=float,
+        default=1e-2,
+        metavar="LR",
+        help="learning rate (base lr)",
+    )
+    parser.add_argument(
         "--lr",
         type=float,
-        default=1e-3,
+        default=None,
         metavar="LR",
-        help="learning rate (absolute lr)",
+        help="learning rate (actual lr)",
     )
     parser.add_argument("--lr_decay", action="store_true", help="enable lr decay")
     parser.add_argument(
@@ -101,7 +139,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
+        default="/root/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
         type=str,
         help="path to indices",
     )
@@ -118,17 +156,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
+        default="/root/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segmast",
+        default="/root/STLesSeg-MSSEG2/segmast",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segmast",
+        default="/root/STLesSeg-MSSEG2/segmast",
         help="path where to save",
     )
     parser.add_argument(
@@ -154,12 +192,12 @@ def get_args_parser():
     )
     parser.add_argument(
         "--data_dir",
-        default="/vol/miltank/users/aswa/data/msseg2",
+        default="/root/MSLesSeg24/msseg2",
         type=str,
         help="path to dataset",
     )
     parser.add_argument("--datalist", default=None, type=list, help="datalist")
-    parser.add_argument("--preprocess", default=True, type=bool, help="preprocess")
+    parser.add_argument("--preprocess", default=False, type=bool, help="preprocess")
     parser.add_argument("--dim", default=2, type=int, help="dimension of the data")
     parser.add_argument(
         "--loss", default="tripleloss", type=str, help="resume from checkpoint"
@@ -230,6 +268,9 @@ class CustomBatchSampler(Sampler):
                 if zero_idx < len(self.additional_pairs):
                     batch.append(self.additional_pairs[zero_idx])
                     zero_idx += 1
+
+            # Shuffle within batch
+            np.random.shuffle(batch)
 
             if len(batch) == self.batch_size:
                 self.batches.append(batch)
@@ -358,6 +399,20 @@ def train_one_epoch(
             log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
+        # Convert to binary masks for logging
+        label = torch.argmax(targets_diff, dim=1)
+        pred = torch.argmax(outputs_diff, dim=1)
+        image_1, image_2 = samples[:,0], samples[:,1]
+        
+        sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
+        
+        if (data_iter_step + 1) % (4 * accum_iter) == 0:
+            log_predictions_to_wandb(
+                    samples=sample_dict,
+                    step_name="train_images",
+                    epoch=epoch,
+                    )
+        
         del samples, targets_diff
         sys.stdout.flush()
         torch.cuda.empty_cache()
@@ -377,7 +432,7 @@ def evaluate(data_loader, model, device, model_type):
     dice_metric = DiceMetric(include_background=True, reduction="mean", ignore_empty=False)
 
     # Loss function
-    criterion = CustomDiceFocalLossN(include_background=True, reduction="mean", softmax=True, device=device).to(device)
+    criterion = CustomDiceLoss(include_background=True, reduction="mean", softmax=True, device=device).to(device)
 
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = "Test:"
@@ -684,6 +739,7 @@ def main(args):
     # Initialize logging directories
     output_dir = os.path.join(args.output_dir, "checkpoints")
     os.makedirs(output_dir, exist_ok=True)
+    patch_size = (args.patch_size, args.patch_size)
 
     if args.log_dir is not None:
         log_dir = os.path.join(args.log_dir)
@@ -696,7 +752,7 @@ def main(args):
     train_data = DatasetSeg(
         args.data_dir,
         train_set,
-        transforms=get_transforms_2d("train"),
+        transforms=get_transforms_2d("train", patch_size=patch_size),
         phase="train",
         preprocess=args.preprocess,
         view=None,
@@ -706,8 +762,8 @@ def main(args):
     test_data = DatasetSeg(
         args.data_dir,
         test_set,
-        transforms=get_transforms_2d("test"),
-        phase="test",
+        transforms=get_transforms_2d("test", patch_size=patch_size),
+        phase="val",
         preprocess=args.preprocess,
         view=None,
         fold=None,
@@ -728,8 +784,12 @@ def main(args):
         pin_memory=args.pin_mem,
     )
 
-    # # Load model and pretrained weights
-    # model_ = get_network_new(args).to(device)
+    # Load model and pretrained weights
+    model_ = get_network_new(args).to(device)
+    model_without_ddp = model_
+    num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+    print(f"Model size: {num_params:.2f}M")
+    
     # #checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
     # checkpoint_path = "/root/seg_framework/SpatioTemporalLesionSeg/output_dir_segform/checkpoints/checkpoint-fold_0_min_loss_model.pth"
     # checkpoint = torch.load(checkpoint_path, map_location="cpu")
@@ -745,76 +805,75 @@ def main(args):
     # for param in model_.parameters():
     #     param.requires_grad = True
 
-    # optimizer = torch.optim.AdamW(model_.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    # criterion = CustomDiceFocalLossN(include_background=True, reduction="mean", softmax=True, device=device).to(device)
-    # loss_scaler = NativeScaler()
+    eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-    # log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
-    # log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+    if args.lr is None:  # only base_lr is specified
+            args.lr = args.blr * eff_batch_size / 256
 
-    # print(f"Training for {args.epochs} epochs")
-    # start_time = time.time()
-    # max_dice, min_loss = 0, torch.inf
+    print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+    print("actual lr: %.2e" % args.lr)
 
-    # for epoch in range(args.epochs):
-    #     train_stats = train_one_epoch(
-    #         model_,
-    #         criterion,
-    #         train_dataloader,
-    #         optimizer,
-    #         device,
-    #         epoch,
-    #         loss_scaler,
-    #         args.clip_grad,
-    #         log_writer=log_writer_train,
-    #         args=args,
-    #         mix_up_fn=None,
-    #     )
+    param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+    optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+    loss_scaler = NativeScaler()
+    
+    criterion = CustomDiceLoss(include_background=False, reduction="none", softmax=True, device=device).to(device)
+    loss_scaler = NativeScaler()
 
-    #     train_val_stats = evaluate(train_dataloader, model_, device, args.model_type)
+    log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+    log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
 
-    #     print(f"Dice diff - Train: {train_val_stats['dice_diff']:.6f}")
-    #     print(f"Loss - Train: {train_val_stats['loss']:.6f}")
+    print(f"Training for {args.epochs} epochs")
+    start_time = time.time()
+    max_dice, min_loss = 0, torch.inf
 
-    #     max_dice = select_best_model(
-    #         args=args,
-    #         epoch=epoch,
-    #         loss_scaler=loss_scaler,
-    #         max_val=max_dice,
-    #         model=model_,
-    #         optimizer=optimizer,
-    #         cur_val=train_val_stats["dice_diff"],
-    #         model_name="best_dice_model",
-    #         output_dir=output_dir,
-    #     )
-    #     min_loss = select_min_loss_model(
-    #         args=args,
-    #         epoch=epoch,
-    #         loss_scaler=loss_scaler,
-    #         min_val=min_loss,
-    #         model=model_,
-    #         optimizer=optimizer,
-    #         cur_val=train_val_stats["loss"],
-    #         model_name="min_loss_model",
-    #         output_dir=output_dir,
-    #     )
+    for epoch in range(args.epochs):
+        train_stats = train_one_epoch(
+            model_,
+            criterion,
+            train_dataloader,
+            optimizer,
+            device,
+            epoch,
+            loss_scaler,
+            args.clip_grad,
+            log_writer=log_writer_train,
+            args=args,
+            mix_up_fn=None,
+        )
 
-    #     log_writer_train.add_scalar("ft/loss", train_val_stats["loss"], epoch)
-    #     log_writer_train.add_scalar("ft/dice_diff", train_val_stats["dice_diff"], epoch)
+        model_.eval()
+        dice_sample = test_patch.var_all_case(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
 
-    #     if misc.is_main_process():
-    #         log_writer_train.flush()
-    #         log_stats = {
-    #             **{f"train_{k}": v for k, v in train_stats.items()},
-    #             **{f"train_val_{k}": v for k, v in train_val_stats.items()},
-    #             "epoch": epoch,
-    #         }
-    #         with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
-    #             f.write(json.dumps(log_stats) + "\n")
+        print(f"Dice diff - Val: {dice_sample:.6f}")
 
-    # total_time = time.time() - start_time
-    # print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
-    # del model_, optimizer, criterion, loss_scaler
+        max_dice = select_best_model(
+                args=args,
+                epoch=epoch,
+                loss_scaler=loss_scaler,
+                max_val=max_dice,
+                model=model_,
+                optimizer=optimizer,
+                cur_val=dice_sample,
+                model_name="best_dice_model",
+                output_dir=output_dir,
+            )
+
+        log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+        log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
+
+        if misc.is_main_process():
+                log_writer_train.flush()
+                log_stats = {
+                    **{f"train_{k}": v for k, v in train_stats.items()},
+                    "epoch": epoch,
+                }
+                with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+                    f.write(json.dumps(log_stats) + "\n")
+
+    total_time = time.time() - start_time
+    print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
+    del model_, optimizer, criterion, loss_scaler
 
     # Test phase
     model = get_network_new(args).to(device)
@@ -887,6 +946,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    #wandb.init(project="test", name="Seform_ft", group="test", config=args, sync_tensorboard=True)
+    wandb.init(project="seg-ms", name="segmast", group="test", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

@@ -63,6 +63,58 @@ class CustomDiceLoss3D(nn.Module):
         # only zeros this step
         return loss_zero.mean() if loss_zero.numel() else loss.mean()
 
+class CustomDiceLoss(nn.Module):
+    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):
+        """
+        Custom Dice Loss for 2D models with two output heads.
+
+        Args:
+            include_background (bool): Whether to include background class in loss computation.
+            softmax (bool): Whether to apply softmax.
+            reduction (str): Reduction type ('none' for sample-wise computation).
+            device (str): Device to run the loss function on.
+        """
+        super(CustomDiceLoss, self).__init__()
+        self.device = device
+        self.num_zero = 8
+        self.dice_loss = DiceFocalLoss(
+            include_background=include_background,
+            softmax=softmax,
+            reduction=reduction,
+            to_onehot_y=False,
+            batch=False,
+            lambda_dice=1.0,
+            lambda_focal=0.5,
+            gamma=2.0,
+            smooth_nr=0.0,
+            smooth_dr=1e-5,
+        ).to(device)
+
+    def forward(self, output_diff, target_diff):
+
+        loss = self.dice_loss(output_diff, target_diff)
+        if loss.ndim > 1:
+            loss = loss.mean(dim=1)  # average over classes -> [B]
+
+        # assumes target_diff shape [B, C, H, W], background=channel 0
+        has_fg = target_diff[:, 1:].sum(dim=(1, 2, 3)) > 0  # [B]
+
+        # separate
+        loss_nonzero = loss[has_fg]
+        loss_zero    = loss[~has_fg]
+
+        # keep up to K zero cases
+        if loss_zero.numel():
+            k = min(self.num_zero, loss_zero.shape[0])
+            idx = torch.randperm(loss_zero.shape[0], device=loss.device)[:k]
+            loss_zero = loss_zero[idx]
+
+        if loss_nonzero.numel() and loss_zero.numel():
+            return torch.cat([loss_nonzero, loss_zero], dim=0).mean()
+        if loss_nonzero.numel():
+            return loss_nonzero.mean()
+        return loss_zero.mean() if loss_zero.numel() else loss.mean()
+
 class SimpleDiceFocalLoss(nn.Module):
     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):
         """

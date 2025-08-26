@@ -37,17 +37,20 @@ class DatasetSeg(Dataset):
         x, labels = [], []
         
         # Load 2D images
-        tp_paths = self.data_dir_paths[idx]
+        if self.phase == 'train':
+            tp_paths = idx
+        else:
+            tp_paths = self.data_dir_paths[idx]
 
         # TP0
-        with h5py.File(os.path.join(tp_paths[0], f'flair.h5'), 'r') as f:
-            img0 = torch.as_tensor(f['data'][()])
+        with h5py.File(os.path.join(tp_paths[0], 'flair.h5'), 'r') as f:
+            img0 = f['data'][()]
         img0 = self._normalize_data(img0)
 
         # TP1
-        with h5py.File(os.path.join(tp_paths[1], f'flair.h5'), 'r') as f:
-            img1 = torch.as_tensor(f['data'][()])
-            label = torch.as_tensor(f['label_diff'][()])
+        with h5py.File(os.path.join(tp_paths[1], 'flair.h5'), 'r') as f:
+            img1 = f['data'][()]
+            label = f['label_diff'][()]
         img1 = self._normalize_data(img1)
         
         sample = {

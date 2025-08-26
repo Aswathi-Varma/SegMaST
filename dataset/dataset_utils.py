@@ -78,14 +78,14 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     for patient in patient_keys:
             _data_dir_paths += data_dir_paths[patient]
     
-    if phase == 'train' or phase == 'val':
-        _data_dir_paths, non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, non_zero_diff_slices,
+    #if phase == 'train' or phase == 'val':
+    _data_dir_paths, non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, non_zero_diff_slices,
                                                            mode, view, fold)
 
     return _data_dir_paths, non_zero_pairs, additional_pairs
 
 def balance_non_zero_pairs(phase, data_dir_paths, non_zero_x, root_dir, fold):
-    ratio = 4
+    ratio = 2
     additional_pairs = []
     # Step 1: Categorize pairs
     non_zero_x_pairs = [
@@ -358,13 +358,13 @@ def create_slices(data, label, label_diff, timestep_path, modality):
             if np.sum(label_diff_slice) > 0:
                 non_zero_diff_slices.append(path)
         
-            # while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
-            #     if not os.path.exists(path):
-            #         os.makedirs(path)
-            #     with h5py.File(full_path, 'w') as data_file:
-            #         data_file.create_dataset('data', data=data_slice, dtype='f')
-            #         data_file.create_dataset('label', data=label_slice, dtype='i')
-            #         data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
+            while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
+                if not os.path.exists(path):
+                    os.makedirs(path)
+                with h5py.File(full_path, 'w') as data_file:
+                    data_file.create_dataset('data', data=data_slice, dtype='f')
+                    data_file.create_dataset('label', data=label_slice, dtype='i')
+                    data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
 
     return zero_data, non_zero_slices, non_zero_diff_slices
 

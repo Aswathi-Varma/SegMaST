@@ -9,6 +9,7 @@ from tqdm import tqdm
 from skimage.measure import label
 import numpy as np
 import wandb
+import sys
 
 def normalize_slice(slice_np):
     min_val = slice_np.min()
@@ -33,19 +34,30 @@ def log_predictions_to_wandb(patch_1, patch_2):
 
 def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
 
+    eps = 1e-6
     total_dice = 0.0
-    for batch in loader:
+    for i, batch in enumerate(loader):
         images, label = batch
         image_1, image_2 = images.squeeze(0).unbind(dim=0)
-        label = torch.argmax(label, dim=1).squeeze(0).numpy()
+        image_1, image_2 = image_1.to(device), image_2.to(device)
+        label = torch.argmax(label, dim=1).squeeze(0).to(device)
+        model = model.to(device)
 
         prediction, _ = test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=num_classes)
-                
-        if np.sum(prediction)==0:
-            dice = 0
+        prediction = prediction.to(device)
+
+        if prediction.sum().item() == 0:
+            dice = 0.0
         else:
-            dice = metric.binary.dc(prediction, label)
-            total_dice += dice
+            # compute Dice on GPU
+            pred_f = prediction.float()
+            gt_f   = label.float()
+            inter  = (pred_f * gt_f).sum()
+            denom  = pred_f.sum() + gt_f.sum()
+            dice_t = (2.0 * inter + eps) / (denom + eps)
+            dice   = float(dice_t)
+            
+        total_dice += dice
     avg_dice = total_dice / len(loader)
     return avg_dice
 
@@ -68,36 +80,32 @@ def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size
     hl_pad, hr_pad = h_pad//2,h_pad-h_pad//2
 
     if add_pad:
-        image_1 = np.pad(image_1, [(wl_pad,wr_pad),(hl_pad,hr_pad)], mode='constant', constant_values=0)
-        image_2 = np.pad(image_2, [(wl_pad,wr_pad),(hl_pad,hr_pad)], mode='constant', constant_values=0)
-    ww,hh = image_1.shape
+        pad_dims = (hl_pad, hr_pad, wl_pad, wr_pad)
+        image_1 = F.pad(image_1, pad_dims, "constant", 0)
+        image_2 = F.pad(image_2, pad_dims, "constant", 0)
+    ww, hh = image_1.shape
 
     sx = math.ceil((ww - patch_size[0]) / stride_x) + 1
     sy = math.ceil((hh - patch_size[1]) / stride_y) + 1
 
     # print("{}, {}, {}".format(sx, sy, sz))
-    score_map = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
-    cnt = np.zeros(image_1.shape).astype(np.float32)
+    score_map = torch.zeros((num_classes, ) + image_1.shape, dtype=torch.float32)
+    cnt = torch.zeros(image_1.shape, dtype=torch.float32)
 
     for x in range(0, sx):
         xs = min(stride_x*x, ww-patch_size[0])
         for y in range(0, sy):
                 ys = min(stride_y * y,hh-patch_size[1])
                 test_patch_1 = image_1[xs:xs+patch_size[0], ys:ys+patch_size[1]]
-                test_patch_1 = np.expand_dims(np.expand_dims(test_patch_1,axis=0),axis=0).astype(np.float32)
-                test_patch_1 = torch.from_numpy(test_patch_1).cuda()
+                test_patch_1 = test_patch_1.unsqueeze(0).unsqueeze(0).float()
                 test_patch_2 = image_2[xs:xs+patch_size[0], ys:ys+patch_size[1]]
-                test_patch_2 = np.expand_dims(np.expand_dims(test_patch_2,axis=0),axis=0).astype(np.float32)
-                test_patch_2 = torch.from_numpy(test_patch_2).cuda()
+                test_patch_2 = test_patch_2.unsqueeze(0).unsqueeze(0).float()
                 test_patch = torch.cat([test_patch_1, test_patch_2], dim=1)
-
-                print("Test patch shape:", test_patch.shape)
 
                 with torch.no_grad():
                     y = model(test_patch)
                     y = F.softmax(y, dim=1)
                 y = y.cpu().data.numpy()
-                print("Model output shape:", y.shape)
                 y = y[0,1,:,:]
                 score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] \
                   = score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] + y
@@ -106,11 +114,11 @@ def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size
 
     # log_predictions_to_wandb(test_patch_1.cpu().numpy(), test_patch_2.cpu().numpy())
 
-    score_map = score_map/np.expand_dims(cnt,axis=0)
-    label_map = (score_map[0]>0.5).astype(np.uint8)
+    score_map = score_map/cnt.unsqueeze(0)
+    label_map = (score_map[0]>0.5).to(torch.uint8)
     if add_pad:
-        label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-        score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
+        label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h]
+        score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h]
     return label_map, score_map
 
 
