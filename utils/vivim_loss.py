@@ -3,59 +3,9 @@ import torch.nn.functional as F
 from torch import nn
 from monai.losses import DiceFocalLoss
 
-class CustomIntegratedLoss(nn.Module):
-    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=10):
-        """
-        Custom Integrated Loss combining Topograph Loss and Dice-Focal Loss for models with two output heads.
-        
-        Args:
-            include_background (bool): Whether to include background class in loss computation.
-            softmax (bool): Whether to apply softmax.
-            reduction (str): Reduction type ('none' for sample-wise computation).
-            device (str): Device to run the loss function on.
-            num_zero (int): Number of zero-loss elements to retain in loss2.
-        """
-        super(CustomIntegratedLoss, self).__init__()
-        self.topograph_loss = TopographLoss(softmax=softmax, include_background=include_background).to(device)
-        self.dice_focal_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='mean').to(device)
-        self.num_zero = num_zero
-        self.a = 0.15
-        self.b = 0.05
-
-    def forward(self, output, output_diff, target, target_diff):
-        output = output.squeeze()
-        output_diff = output_diff.squeeze()
-        target = target.squeeze()
-        target_diff = target_diff.squeeze()
-
-        # Compute Dice-Focal losses
-        loss1 = self.dice_focal_loss(output, target)  # Shape: [batch_size, ...]
-
-        # Compute Topograph loss 1
-        topo_loss1 = self.a * self.topograph_loss(output, target)
-
-        # Convert one-hot target_diff to class indices
-        target_diff_indices = torch.argmax(target_diff, dim=1, keepdim=True)  # Shape: [batch_size, 1, h, w]
-
-        # Compute sample-wise mask (True if target_diff has any nonzero value, else False)
-        mask = (target_diff_indices.sum(dim=(1, 2, 3)) > 0)  # Shape: [batch_size]
-
-        # Ensure mask includes samples with non-empty images
-        zero_indices = torch.randperm(mask.shape[0])[:self.num_zero]
-        mask[zero_indices] = True  # Include selected zero indices in mask
-
-        # Separate nonzero and zero elements
-        loss2 = self.dice_focal_loss(output_diff[mask], target_diff[mask])  # Loss values where target_diff has nonzero elements
-
-        # Compute Topograph loss 2 using the updated mask
-        topo_loss2 = self.b * self.topograph_loss(output_diff[mask], target_diff[mask]) if mask.any() else 0
-
-        # Aggregate losses properly
-        total_loss = topo_loss1 + loss1 + topo_loss2 + loss2
-        
-        return total_loss, topo_loss1 + loss1, topo_loss2 + loss2
-
-
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 
 
 class CustomDiceLoss3D(nn.Module):

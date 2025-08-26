@@ -28,7 +28,9 @@ from einops import rearrange
 from monai.inferers import sliding_window_inference
 from monai.losses import DiceFocalLoss
 from utils import test_patch
-sys.stdout = open("output2.log", "w")
+from model.SegFormer3D import SegFormer3D
+
+sys.stdout = open("output.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -168,12 +170,12 @@ def get_args_parser():
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/chk",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segform3d",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/chk",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segform3d",
         help="path where to save",
     )
     parser.add_argument(
@@ -314,7 +316,7 @@ def get_crop_size(original_size, max_dim):
 
 # Initialize new model
 def get_network_new(args):
-    model = DualHeadDynUNet(args).to(args.device)
+    model = SegFormer3D(in_channels = args.in_chans, num_classes=args.nb_classes).to(args.device)
     return model.to(args.device)
 
 
@@ -887,6 +889,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    wandb.init(project="seg-ms", name="dynunet-neweval", config=args, sync_tensorboard=True)
+    wandb.init(project="seg-ms", name="segformer", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

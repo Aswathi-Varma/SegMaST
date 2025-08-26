@@ -5,6 +5,7 @@ from dataset.dataset_utils import retrieve_data_dir_paths, Phase, Mode
 import h5py
 from monai.data import Dataset
 from einops import rearrange
+from torch.nn import functional as F
 
 # Define the MONAI-compatible dataset class
 class DatasetSeg(Dataset):
@@ -31,61 +32,37 @@ class DatasetSeg(Dataset):
         volume = (volume - min_val) / (max_val - min_val)
         return 2 * volume - 1
 
-    def __getitem__(self, item):
-        if self.phase == 'train' or self.phase == 'val':
-            # Training mode: Use paths
-            timepoint_paths = item
-        elif self.phase == 'test':
-            # Testing mode: Use index
-            idx = item
-            timepoint_paths = self.data_dir_paths[idx]
-        else:
-            raise ValueError("Invalid phase. Phase must be 'train' 'val' or 'test'.")
+    def __getitem__(self, idx):
+
+        x, labels = [], []
         
-        x_list, diff_list = [], []
-        label = None
-        c = len(self.modalities)
+        # Load 2D images
+        tp_paths = self.data_dir_paths[idx]
 
-        # Load all available timepoints
-        for tp_idx, tp_path in enumerate(timepoint_paths):
-            tp_data = []  # Temporary storage for modalities of a single timepoint
-            label_diff = None
+        # TP0
+        with h5py.File(os.path.join(tp_paths[0], f'flair.h5'), 'r') as f:
+            img0 = torch.as_tensor(f['data'][()])
+        img0 = self._normalize_data(img0)
 
-            for modality in self.modalities:
-                with h5py.File(os.path.join(tp_path, f'{modality}.h5'), 'r') as f:
-                    data = f['data'][()]
-                    tp_data.append(data)
-
-                    # Load label_diff exepct for the first timepoint
-                    if tp_idx > 0 and label_diff is None:
-                        label_diff = torch.as_tensor(f['label_diff'][()], dtype=torch.int64)
-
-            # Stack modalities for the current timepoint
-            tp_data = torch.as_tensor(np.stack(tp_data, axis=0))
-            x_list.append(tp_data)
-            diff_list.append(label_diff) if tp_idx > 0 else None
-
-        # Concatenate data and label differences across timepoints
-        x = torch.cat(x_list, dim=0).squeeze()  # Shape: [n * c, h, w]
-        diff_mask = torch.cat(diff_list, dim=0)  # Shape: [n-1, h, w]
-
-        # One-hot encode the label
-        diff_mask = torch.nn.functional.one_hot(diff_mask, num_classes=2).permute(2, 0, 1)
-
-        # Apply optional transformations
+        # TP1
+        with h5py.File(os.path.join(tp_paths[1], f'flair.h5'), 'r') as f:
+            img1 = torch.as_tensor(f['data'][()])
+            label = torch.as_tensor(f['label_diff'][()])
+        img1 = self._normalize_data(img1)
+        
+        sample = {
+            "image_1": img0,
+            "image_2": img1,
+            "label": label
+        }
+        
         if self.transforms is not None:
-            transformed = self.transforms({"image": x, "label": diff_mask})
-            x, diff_mask = transformed["image"], transformed["label"]
-                    
-        
-        # Separate timepoints and modalities if `sep_times` is True
-        if self.sep_times:
-            x = rearrange(x, '(n c) h w -> n c h w', c=c)
-            #diff_mask = rearrange(diff_mask, '(n c) h w -> n c h w', c=1)        
-        diff_mask = diff_mask.unsqueeze(0)
-        # Normalize data
-        x = self._normalize_data(x)
+            sample = self.transforms(sample)
 
-        return x, diff_mask
+        img0 = sample["image_1"]
+        img1 = sample["image_2"]
+        x = torch.cat([img0, img1], dim=0)
 
+        label = F.one_hot(sample["label"], num_classes=2).permute(2, 0, 1).contiguous().float()
 
+        return x, label

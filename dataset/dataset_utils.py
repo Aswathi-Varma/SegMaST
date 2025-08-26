@@ -155,7 +155,6 @@ def preprocess_files_duplicate(root_dir, datalist, phase, base_path='data', fold
                         print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
                         continue
                     flair_data = pad_to_largest_dimension(data_path)
-                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
                     if flair_data_shape is None:
                         flair_data_shape = flair_data.shape
                     print(f'FLAIR data shape: {flair_data.shape}')
@@ -165,7 +164,6 @@ def preprocess_files_duplicate(root_dir, datalist, phase, base_path='data', fold
                         print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
                         continue
                     flair_data = pad_to_largest_dimension(data_path)
-                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
                     if flair_data_shape is None:
                         flair_data_shape = flair_data.shape
                     print(f'EMPTY data shape: {flair_data.shape}')
@@ -181,7 +179,7 @@ def preprocess_files_duplicate(root_dir, datalist, phase, base_path='data', fold
                 print(f'rotated_labels_diff shape: {rotated_labels_diff.shape}')
 
                 # create slices through all views
-                temp_zero_data, temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(transformed_data, rotated_labels, rotated_labels_diff,
+                temp_zero_data, temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(flair_data, rotated_labels, rotated_labels_diff,
                                                                                 os.path.join(patient_path, base_path, str(timestep)), value)
                 
                 print(f'Patient {patient} - Timepoint {timestep} - Non-zero slices: {len(temp_non_zero_slices)} - Non-zero diff slices: {len(temp_non_zero_diff_slices)} - Zero data slices: {len(temp_zero_data)}')
@@ -207,10 +205,9 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
     for patient in patients:
         print(f'Processing patient {patient}')
         patient_path = os.path.join(root_dir, patient)
-        #if os.path.exists(os.path.join(patient_path, base_path)):
+        if os.path.exists(os.path.join(patient_path, base_path)):
             # delete old data
-            #shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
-            #continue
+            shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
 
         timepoints = ['tp1', 'tp2']
         timepoints.sort()
@@ -229,7 +226,7 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
                         print(f"Missing FLAIR at {data_path}. Skipping timepoint {timestep}.")
                         continue
                     flair_data = pad_to_largest_dimension(data_path)
-                    transformed_data = (flair_data - np.min(flair_data)) / (np.max(flair_data) - np.min(flair_data))
+                    transformed_data = flair_data
                     if flair_data_shape is None:
                         flair_data_shape = flair_data.shape
                     print(f'FLAIR data shape: {flair_data.shape}')
@@ -275,31 +272,31 @@ def pad_to_largest_dimension(data_path, label=False):
     if label:
         data[data > 0] = 1
         
-    # Get the dimensions of the data
-    x_dim, y_dim, z_dim = data.shape
+    # # Get the dimensions of the data
+    # x_dim, y_dim, z_dim = data.shape
     
-    # Find the largest dimension
-    # max_dim = max(x_dim, y_dim, z_dim)
-    max_dim = 240
+    # # Find the largest dimension
+    # # max_dim = max(x_dim, y_dim, z_dim)
+    # max_dim = 240
     
-    # Calculate the padding required for each axis to center the data
-    x_pad_before = (max_dim - x_dim) // 2
-    x_pad_after = max_dim - x_dim - x_pad_before
+    # # Calculate the padding required for each axis to center the data
+    # x_pad_before = (max_dim - x_dim) // 2
+    # x_pad_after = max_dim - x_dim - x_pad_before
     
-    y_pad_before = (max_dim - y_dim) // 2
-    y_pad_after = max_dim - y_dim - y_pad_before
+    # y_pad_before = (max_dim - y_dim) // 2
+    # y_pad_after = max_dim - y_dim - y_pad_before
     
-    z_pad_before = (max_dim - z_dim) // 2
-    z_pad_after = max_dim - z_dim - z_pad_before
+    # z_pad_before = (max_dim - z_dim) // 2
+    # z_pad_after = max_dim - z_dim - z_pad_before
     
-    # Pad the data to the largest dimension
-    padded_data = np.pad(data, 
-                         ((x_pad_before, x_pad_after), 
-                          (y_pad_before, y_pad_after), 
-                          (z_pad_before, z_pad_after)), 
-                         mode='constant', constant_values=0)
+    # # Pad the data to the largest dimension
+    # padded_data = np.pad(data, 
+    #                      ((x_pad_before, x_pad_after), 
+    #                       (y_pad_before, y_pad_after), 
+    #                       (z_pad_before, z_pad_after)), 
+    #                      mode='constant', constant_values=0)
 
-    rotated_data = scipy.ndimage.rotate(scipy.ndimage.rotate(padded_data, 90, axes=(1, 2), order=0), -90, axes=(0, 1), order=0)
+    rotated_data = scipy.ndimage.rotate(scipy.ndimage.rotate(data, 90, axes=(1, 2), order=0), -90, axes=(0, 1), order=0)
     
     return rotated_data
 

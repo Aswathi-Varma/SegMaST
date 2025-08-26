@@ -13,12 +13,11 @@ import argparse
 from scipy.ndimage import rotate
 from torch.utils.tensorboard import SummaryWriter
 import wandb
-from dataset.DatasetSeg_msseg2 import DatasetSeg
-from utils.transforms import get_task_transformsn
+from dataset.DatasetSeg import DatasetSeg
+from utils.transforms import get_transforms_2d
 from torch.utils.data import DataLoader, Sampler
 from model.SegMaSTN import SegMaSTN
 from model.SegFormer import SegFormer
-from torchmetrics.classification import BinaryPrecision, BinaryRecall
 import utils.misc as misc
 from utils.misc import NativeScalerWithGradNormCount as NativeScaler
 import utils.lr_sched as lr_sched
@@ -41,7 +40,7 @@ def get_args_parser():
         "--accum_iter",
         default=1,
         type=int,
-        help="Accumulate gradient iterations (for increasing the effective batch size under memory constraints)",
+        help="Accumulate gradient iterations (for increasing the effective batch size da memory constraints)",
     )
     # Model parameters
     parser.add_argument(
@@ -102,7 +101,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/msseg2/single_split/indices_file",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
         type=str,
         help="path to indices",
     )
@@ -119,17 +118,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir_segform/checkpoints/",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir_segmast_ft_single",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segmast",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/root/seg_framework/SpatioTemporalLesionSeg/output_dir_segmast_ft_single",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/segmast",
         help="path where to save",
     )
     parser.add_argument(
@@ -155,12 +154,12 @@ def get_args_parser():
     )
     parser.add_argument(
         "--data_dir",
-        default="/root/MSLesSeg24/msseg2",
+        default="/vol/miltank/users/aswa/data/msseg2",
         type=str,
         help="path to dataset",
     )
     parser.add_argument("--datalist", default=None, type=list, help="datalist")
-    parser.add_argument("--preprocess", default=False, type=bool, help="preprocess")
+    parser.add_argument("--preprocess", default=True, type=bool, help="preprocess")
     parser.add_argument("--dim", default=2, type=int, help="dimension of the data")
     parser.add_argument(
         "--loss", default="tripleloss", type=str, help="resume from checkpoint"
@@ -697,7 +696,7 @@ def main(args):
     train_data = DatasetSeg(
         args.data_dir,
         train_set,
-        transforms=get_task_transformsn("train"),
+        transforms=get_transforms_2d("train"),
         phase="train",
         preprocess=args.preprocess,
         view=None,
@@ -707,7 +706,7 @@ def main(args):
     test_data = DatasetSeg(
         args.data_dir,
         test_set,
-        transforms=get_task_transformsn("test"),
+        transforms=get_transforms_2d("test"),
         phase="test",
         preprocess=args.preprocess,
         view=None,

@@ -306,13 +306,13 @@ class SegMaSTN(nn.Module):
         return logits_diff     
 
     def forward(self, x_in):
-
+        x_in = x_in.unsqueeze(2)
         bz, nf, nc, h, w = x_in.shape
         outs = self.encoder(x_in)
         logits_diff = self.decode(outs,bz,nf)
         
         upsampled_logits_diff = nn.functional.interpolate(
                 logits_diff, size=(h,w), mode="bilinear", align_corners=True
-            ).reshape(bz, nf, self.out_chans, h, w)
+            ).reshape(bz, self.out_chans, h, w)
 
-        return upsampled_logits_diff[:,1].unsqueeze(1)
+        return upsampled_logits_diff

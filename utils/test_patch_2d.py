@@ -1,0 +1,194 @@
+import h5py
+import math
+import nibabel as nib
+import numpy as np
+from medpy import metric
+import torch
+import torch.nn.functional as F
+from tqdm import tqdm
+from skimage.measure import label
+import numpy as np
+import wandb
+
+def normalize_slice(slice_np):
+    min_val = slice_np.min()
+    max_val = slice_np.max()
+    if max_val > min_val:
+        slice_np = (slice_np - min_val) / (max_val - min_val)
+    else:
+        slice_np = np.zeros_like(slice_np)
+    return slice_np
+
+def log_predictions_to_wandb(patch_1, patch_2):
+
+        logs = {}
+
+        # Pick informative slice: prefer label if non-empty, else fallback to middle slice
+        z = patch_1.shape[-1] // 2
+        logs[f"sample"] = [
+            wandb.Image(normalize_slice(patch_1[:, :, z]), caption="Image BL"),
+            wandb.Image(normalize_slice(patch_2[:, :, z]), caption="Image PR"),
+        ]
+        wandb.log(logs)
+
+def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
+
+    total_dice = 0.0
+    for batch in loader:
+        images, label = batch
+        image_1, image_2 = images.squeeze(0).unbind(dim=0)
+        label = torch.argmax(label, dim=1).squeeze(0).numpy()
+
+        prediction, _ = test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=num_classes)
+                
+        if np.sum(prediction)==0:
+            dice = 0
+        else:
+            dice = metric.binary.dc(prediction, label)
+            total_dice += dice
+    avg_dice = total_dice / len(loader)
+    return avg_dice
+
+def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size, num_classes=1):
+    w, h = image_1.shape
+    # if the size of image is less than patch_size, then padding it
+    add_pad = False
+    if w < patch_size[0]:
+        w_pad = patch_size[0]-w
+        add_pad = True
+    else:
+        w_pad = 0
+    if h < patch_size[1]:
+        h_pad = patch_size[1]-h
+        add_pad = True
+    else:
+        h_pad = 0
+
+    wl_pad, wr_pad = w_pad//2,w_pad-w_pad//2
+    hl_pad, hr_pad = h_pad//2,h_pad-h_pad//2
+
+    if add_pad:
+        image_1 = np.pad(image_1, [(wl_pad,wr_pad),(hl_pad,hr_pad)], mode='constant', constant_values=0)
+        image_2 = np.pad(image_2, [(wl_pad,wr_pad),(hl_pad,hr_pad)], mode='constant', constant_values=0)
+    ww,hh = image_1.shape
+
+    sx = math.ceil((ww - patch_size[0]) / stride_x) + 1
+    sy = math.ceil((hh - patch_size[1]) / stride_y) + 1
+
+    # print("{}, {}, {}".format(sx, sy, sz))
+    score_map = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
+    cnt = np.zeros(image_1.shape).astype(np.float32)
+
+    for x in range(0, sx):
+        xs = min(stride_x*x, ww-patch_size[0])
+        for y in range(0, sy):
+                ys = min(stride_y * y,hh-patch_size[1])
+                test_patch_1 = image_1[xs:xs+patch_size[0], ys:ys+patch_size[1]]
+                test_patch_1 = np.expand_dims(np.expand_dims(test_patch_1,axis=0),axis=0).astype(np.float32)
+                test_patch_1 = torch.from_numpy(test_patch_1).cuda()
+                test_patch_2 = image_2[xs:xs+patch_size[0], ys:ys+patch_size[1]]
+                test_patch_2 = np.expand_dims(np.expand_dims(test_patch_2,axis=0),axis=0).astype(np.float32)
+                test_patch_2 = torch.from_numpy(test_patch_2).cuda()
+                test_patch = torch.cat([test_patch_1, test_patch_2], dim=1)
+
+                print("Test patch shape:", test_patch.shape)
+
+                with torch.no_grad():
+                    y = model(test_patch)
+                    y = F.softmax(y, dim=1)
+                y = y.cpu().data.numpy()
+                print("Model output shape:", y.shape)
+                y = y[0,1,:,:]
+                score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] \
+                  = score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] + y
+                cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] \
+                  = cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] + 1
+
+    # log_predictions_to_wandb(test_patch_1.cpu().numpy(), test_patch_2.cpu().numpy())
+
+    score_map = score_map/np.expand_dims(cnt,axis=0)
+    label_map = (score_map[0]>0.5).astype(np.uint8)
+    if add_pad:
+        label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
+        score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
+    return label_map, score_map
+
+
+
+def calculate_metric_percase(pred, gt):
+    dice = metric.binary.dc(pred, gt)
+    jc = metric.binary.jc(pred, gt)
+    hd = metric.binary.hd95(pred, gt)
+    asd = metric.binary.asd(pred, gt)
+    precision = metric.binary.precision(pred, gt)
+    se = metric.binary.sensitivity(pred, gt)
+    sp = metric.binary.specificity(pred, gt)
+    label_gt = label(gt)
+    label_gts = np.bincount(label_gt.flat)
+    label_pred = label(pred)
+    label_preds = np.bincount(label_pred.flat)
+    M, N = label_gts.shape[0], label_preds.shape[0]
+    index = np.where(label_gts<11)
+    idx_offset = 0
+    if index[0].size !=0:
+        for idx in range(index[0].shape[0]):
+            mask = label_gt==index[0][idx]-idx_offset
+            label_gt[mask]=0
+            # we need to close the gap after removing the label
+            label_gt[label_gt>index[0][idx]-idx_offset] -=1
+            idx_offset += 1
+            M=M-1
+    index = np.where(label_preds<11)
+    idx_offset = 0
+    if index[0].size !=0:
+        for idx in range(index[0].shape[0]):
+            mask = label_pred==index[0][idx]-idx_offset
+            label_pred[mask]=0
+            # we need to close the gap after removing the label
+            label_pred[label_pred>index[0][idx]-idx_offset] -=1
+            idx_offset += 1
+            N=N-1
+    H_ij = np.zeros((M, N))
+    for i in range(M):
+        for j in range(N):
+            H_ij[i, j] = ((label_gt==i) * (label_pred==j)).sum()
+    TPg=0
+    for i in range(1, M):
+        alpha = H_ij[i, 1:].sum() / (H_ij[i, :].sum() + 1e-18)
+        if alpha > 0.1:
+            wsum, k, vaccept=0, 0, True
+            while wsum < 0.65:
+                pk = np.argsort(-H_ij[i, 1:])[k]+1#np.argwhere(np.argsort(H_ij[i])==k)[0][0]
+                tk = H_ij[0, pk] / H_ij[:, pk].sum()
+                if tk >0.7:
+                    vaccept = False
+                    break
+                wsum += H_ij[i, pk] / H_ij[i, 1:].sum()
+                k +=1
+            if vaccept == True:
+                TPg +=1
+    TPa=0
+    H_ji = H_ij.T
+    for j in range(1, N):
+        alpha = H_ji[j, 1:].sum() / (H_ji[j, :].sum()+ 1e-18)
+        if alpha > 0.1:
+            wsum, k, vaccept=0, 0, True
+            while wsum < 0.65:
+                pk = np.argsort(-H_ji[j, 1:])[k]+1#np.argwhere(np.argsort(H_ji[j])==k)[0][0]
+                tk = H_ji[0, pk] / H_ji[:, pk].sum()
+                if tk >0.7:
+                    vaccept = False
+                    break
+                wsum += H_ji[j, pk] / H_ji[j, 1:].sum()
+                k +=1
+            if vaccept == True:
+                TPa +=1
+    sel, pl = TPg/(M-1),TPa/(N-1)
+    if sel == 0 or pl == 0:
+        F1 = 0
+    else:
+        F1 = (2 * sel * pl) / (sel+pl)
+    print("TPg:{}, M:{}, TPa:{}, N:{}".format(TPg, M-1, TPa, N-1))
+    print("sel:{}, pl:{}, f1:{}".format(sel, pl, F1))
+    print("dice:{}, jc:{}, 95hd:{}, asd:{}, pr:{}, se:{}, sp:{}".format(dice, jc, hd, asd, precision, se, sp))
+    return dice, jc, hd, asd, precision, se, sp, F1

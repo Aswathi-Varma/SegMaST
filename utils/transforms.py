@@ -372,60 +372,144 @@ class ConditionalRandCropByPosNegLabeld(MapTransform):
 
         return cropper(data)
 
-def get_task_transformsn(mode):
-    # 1. spatial transforms
+# --------- 2D helpers ---------
+
+def random_rot_flip_2d(image_1, image_2, label):
+    """Random 90° rotation (k in [0..3]) + random flip over axis 0 or 1."""
+    k = np.random.randint(0, 4)
+    image_1 = np.rot90(image_1, k)
+    image_2 = np.rot90(image_2, k)
+    label   = np.rot90(label,   k)
+
+    axis = np.random.randint(0, 2)  # 0 = vertical flip, 1 = horizontal flip
+    image_1 = np.flip(image_1, axis=axis).copy()
+    image_2 = np.flip(image_2, axis=axis).copy()
+    label   = np.flip(label,   axis=axis).copy()
+    return image_1, image_2, label
+
+
+def random_rotate_2d(image_1, image_2, label):
+    """Small arbitrary-angle rotation without changing output shape."""
+    angle = np.random.randint(-20, 20)
+    # Keep order=0 to mirror your original (nearest-neighbor) behavior
+    image_1 = ndimage.rotate(image_1, angle, order=0, reshape=False)
+    image_2 = ndimage.rotate(image_2, angle, order=0, reshape=False)
+    label   = ndimage.rotate(label,   angle, order=0, reshape=False)
+    return image_1, image_2, label
+
+
+# --------- 2D transforms ---------
+
+class WeightCrop2D(object):
+    """
+    Random crop centered around a random positive label pixel (if any), else random crop.
+    Pads with zeros if needed.
+
+    Args:
+        output_size (int or tuple): Desired (H, W). If int, makes a square patch.
+    """
+    def __init__(self, output_size):
+        if isinstance(output_size, int):
+            self.output_size = (output_size, output_size)
+        else:
+            assert len(output_size) == 2, "output_size must be (H, W) for 2D"
+            self.output_size = tuple(int(x) for x in output_size)
+
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        out_h, out_w = self.output_size
+
+        # Pad if needed
+        H, W = label.shape
+        if H <= out_h or W <= out_w:
+            ph = max((out_h - H) // 2 + 3, 0)
+            pw = max((out_w - W) // 2 + 3, 0)
+            pad = ((ph, ph), (pw, pw))
+            image_1 = np.pad(image_1, pad, mode='constant', constant_values=0)
+            image_2 = np.pad(image_2, pad, mode='constant', constant_values=0)
+            label   = np.pad(label,   pad, mode='constant', constant_values=0)
+            H, W = label.shape  # update after padding
+
+        # Choose crop
+        if label.sum() > 0:
+            ys, xs = np.nonzero(label)
+            idx = np.random.randint(0, len(xs))
+            cy, cx = ys[idx], xs[idx]
+
+            # jitter around half-size to avoid always perfectly centered crops
+            h_half = np.random.randint(-10, 10) + out_h // 2
+            w_half = np.random.randint(-10, 10) + out_w // 2
+
+            miny = max(cy - h_half, 0)
+            minx = max(cx - w_half, 0)
+            maxy = miny + out_h
+            maxx = minx + out_w
+
+            if maxy > H or maxx > W:
+                maxy = min(maxy, H)
+                maxx = min(maxx, W)
+                miny = max(0, maxy - out_h)
+                minx = max(0, maxx - out_w)
+        else:
+            # random crop anywhere
+            miny = np.random.randint(0, H - out_h + 1)
+            minx = np.random.randint(0, W - out_w + 1)
+            maxy = miny + out_h
+            maxx = minx + out_w
+
+        # Apply crop
+        label_c   = label[miny:maxy, minx:maxx]
+        image_1_c = image_1[miny:maxy, minx:maxx]
+        image_2_c = image_2[miny:maxy, minx:maxx]
+
+        assert label_c.shape == (out_h, out_w), f"Got {label_c.shape}, expected {(out_h, out_w)}"
+
+        return {'image_1': image_1_c, 'image_2': image_2_c, 'label': label_c}
+
+
+class RandomRotFlip2D(object):
+    """Random 90° rot + flip for 2D arrays."""
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1, image_2, label = random_rot_flip_2d(image_1, image_2, label)
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
+
+
+class RandomRot2D(object):
+    """Random small rotation for 2D arrays."""
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1, image_2, label = random_rotate_2d(image_1, image_2, label)
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
+
+
+class ToTensor2D(object):
+    """Convert ndarrays in sample to Tensors with shape (C, H, W), C=1."""
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        # ensure contiguous float32 for images and long for label
+        image_1 = image_1.astype(np.float32)[None, ...]  # (1, H, W)
+        image_2 = image_2.astype(np.float32)[None, ...]  # (1, H, W)
+        label   = label.astype(np.int64)                 # (H, W)
+        return {
+            'image_1': torch.from_numpy(image_1),
+            'image_2': torch.from_numpy(image_2),
+            'label': torch.from_numpy(label).long()
+        }
+
+
+def get_transforms_2d(mode, patch_size):
+    """
+    patch_size: int or (H, W)
+    """
     if mode == "train":
-    
-        other_transforms = [
-            
-            ConditionalRandCropByPosNegLabeld(
-                keys=["image", "label"],
-                label_key='label',
-                image_key='image',
-                spatial_size=(96, 96, 96),
-                pos=0.8,
-                neg=0.2,
-                num_samples=4,
-                reduced_samples_if_empty=1
-            ),
-            RandZoomd(
-                keys=["image", "label"],
-                min_zoom=0.9,
-                max_zoom=1.2,
-                mode=("trilinear", "nearest"),  # Nearest for segmentation mask
-                align_corners=(True, None),
-                prob=0.3,
-            ),
-            RandGaussianNoised(keys=["image"], std=0.01, prob=0.3),
-            RandGaussianSmoothd(
-                keys=["image"],
-                sigma_x=(0.5, 1.15),
-                sigma_y=(0.5, 1.15),
-                sigma_z=(0.5, 1.15),
-                prob=0.2,
-            ),
-            RandScaleIntensityd(keys=["image"], factors=0.3, prob=0.3),
-            RandFlipd(keys=["image", "label"], spatial_axis=0, prob=0.3),
-            RandFlipd(keys=["image", "label"], spatial_axis=1, prob=0.3),
-            ScaleIntensityRanged(keys=["image"], a_min=-1, a_max=1, b_min=0.0, b_max=1.0, clip=True),
-            NormalizeIntensityd(keys=["image"], subtrahend=0.5, divisor=0.5),
-            RandRotate90d(keys=["image", "label"], prob=0.3, max_k=3),
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
-            EnsureTyped(keys=["image", "label"]),
-        ]
-    elif mode == "val":
-        other_transforms = [
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
-            EnsureTyped(keys=["image", "label"]),
-        ]
+        transform = transforms.Compose(
+            [RandomRotFlip2D(), RandomRot2D(), WeightCrop2D(patch_size), ToTensor2D()]
+        )
     else:
-        other_transforms = [
-            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
-            EnsureTyped(keys=["image", "label"]),
-        ]
-
-    return Compose(other_transforms)
-
+        transform = transforms.Compose([ToTensor2D()])
+    return transform
+    
 
 
 def resample_image(image, shape, anisotrophy_flag):

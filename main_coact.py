@@ -1,0 +1,904 @@
+import datetime
+import json
+import math
+import os
+import pickle
+import random
+import sys
+import time
+import nibabel
+import numpy as np
+import torch
+from timm.optim import optim_factory
+import argparse
+from torch.utils.tensorboard import SummaryWriter
+import wandb
+from dataset.DatasetSeg_coact import DatasetSeg
+from dataset.DatasetSeg_coact import get_transforms_coact
+from torch.utils.data import DataLoader, Sampler
+import utils.misc as misc
+from utils.misc import NativeScalerWithGradNormCount as NativeScaler
+import utils.lr_sched as lr_sched
+from utils.vivim_loss import CustomDiceLoss3D
+from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, EvalPPV, EvalVolumeDifference, EvalLFPR, EvalLTPR
+from utils.processing import postprocessing
+from monai.metrics import DiceMetric
+from model.DualHeadDynUNet import DualHeadDynUNet
+from einops import rearrange
+from monai.inferers import sliding_window_inference
+from monai.losses import DiceFocalLoss
+from utils import test_patch
+from model.VNet import VNet
+import torch.nn.functional as F
+
+sys.stdout = open("output_coact.log", "w")
+
+
+def normalize_slice(slice_np):
+    min_val = slice_np.min()
+    max_val = slice_np.max()
+    if max_val > min_val:
+        slice_np = (slice_np - min_val) / (max_val - min_val)
+    else:
+        slice_np = np.zeros_like(slice_np)
+    return slice_np
+
+def log_predictions_to_wandb(samples, step_name, epoch, device='cuda'):
+    with torch.no_grad():
+        image_1 = samples['image_1'].to(device)
+        image_2 = samples['image_2'].to(device)
+        pred = samples['pred'].to(device)
+        label = samples['label'].to(device)
+
+        logs = {}
+        for i in range(min(4, image_1.shape[0])):
+            img_1 = image_1[i].cpu().squeeze().numpy()
+            img_2 = image_2[i].cpu().squeeze().numpy()
+            lbl = label[i].cpu().squeeze().numpy()
+            prd = pred[i].cpu().squeeze().numpy()
+
+            # Pick informative slice: prefer label if non-empty, else fallback to middle slice
+            if (lbl != 0).sum() > 0:
+                z = (lbl != 0).sum(axis=(0, 1)).argmax()
+            else:
+                z = img_1.shape[-1] // 2
+            logs[f"{step_name}/sample_{i}_epoch_{epoch}"] = [
+                wandb.Image(normalize_slice(img_1[:, :, z]), caption="Image BL"),
+                wandb.Image(normalize_slice(img_2[:, :, z]), caption="Image PR"),
+                wandb.Image(lbl[:, :, z], caption="Label"),
+                wandb.Image(prd[:, :, z], caption="Pred"),
+            ]
+        wandb.log(logs, step=epoch)
+
+
+def get_args_parser():
+    parser = argparse.ArgumentParser("MSLesSeg training", add_help=False)
+
+    parser.add_argument(
+        "--accum_iter",
+        default=1,
+        type=int,
+        help="Accumulate gradient iterations (for increasing the effective batch size under memory constraints)",
+    )
+    # Model parameters
+    parser.add_argument(
+        "--model",
+        default="SegFormer3D",
+        type=str,
+        metavar="MODEL",
+        help="Name of model to train",
+    )
+    parser.add_argument("--image_dim", default="2", type=int, help="Image dimension")
+    parser.add_argument(
+        "--num_frames", default=2, type=int, help="Number of frames in the input"
+    )
+    parser.add_argument(
+        "--in_channels_old", default=2, type=int, help="Number of channels in the input"
+    )
+    parser.add_argument(
+        "--in_chans", default=3, type=int, help="Number of channels in the input"
+    )
+    parser.add_argument(
+        "--out_channels", default=2, type=int, help="Number of channels in the output"
+    )
+    parser.add_argument(
+        "--batch_size", default=4, type=int, help="Batch size for training"
+    )
+    parser.add_argument(
+        "--patch_size", default=80, type=int, help="Patch size for aug"
+    )
+    parser.add_argument(
+        "--blr",
+        type=float,
+        default=1e-2,
+        metavar="LR",
+        help="learning rate (base lr)",
+    )
+    parser.add_argument(
+        "--lr",
+        type=float,
+        default=None,
+        metavar="LR",
+        help="learning rate (actual lr)",
+    )
+    parser.add_argument("--lr_decay", action="store_true", help="enable lr decay")
+    parser.add_argument(
+        "--min_lr",
+        type=float,
+        default=0,
+        metavar="LR",  # earlier 0
+        help="lower lr bound for cyclic schedulers that hit 0",
+    )
+    parser.add_argument(
+        "--epochs", default=1000, type=int, help="Number of epochs to train"
+    )
+    parser.add_argument(
+        "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
+    )
+
+    parser.add_argument(
+        "--device", default="cuda:0", help="device to use for training / testing"
+    )
+    parser.add_argument("--seed", default=42, type=int)
+    parser.add_argument(
+        "--clip_grad",
+        type=float,
+        default=None,
+        metavar="NORM",
+        help="Clip gradient norm (default: None, no clipping)",
+    )
+    parser.add_argument(
+        "--indices_path",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
+        type=str,
+        help="path to indices",
+    )
+
+    parser.add_argument("--num_workers", default=0, type=int)
+    parser.add_argument(
+        "--pin_mem",
+        action="store_true",
+        help="Pin CPU memory in DataLoader for more efficient (sometimes) transfer to GPU.",
+    )
+    parser.add_argument("--no_pin_mem", action="store_false", dest="pin_mem")
+    parser.set_defaults(pin_mem=True)
+    parser.add_argument("--resume", default="", help="resume from checkpoint")
+    parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
+    parser.add_argument(
+        "--checkpoint_dir",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
+        help="path where to save",
+    )
+    parser.add_argument(
+        "--output_dir",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/outputdir_coact",
+        help="path where to save",
+    )
+    parser.add_argument(
+        "--log_dir",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/outputdir_coact",
+        help="path where to save",
+    )
+    parser.add_argument(
+        "--weight_decay",
+        default=0.05,
+        type=float,
+        help="weight decay (default: 1e-4)",
+    )
+
+    # Distributed
+    parser.add_argument(
+        "--world_size", default=1, type=int, help="number of distributed processes"
+    )
+    parser.add_argument("--embed_dim", default=1, type=int, help="number of embeddings")
+    parser.add_argument("--local_rank", default=-1, type=int)
+    parser.add_argument(
+        "--dist_url", default="env://", help="url used to set up distributed training"
+    )
+
+    # Dataset parameters
+    parser.add_argument(
+        "--nb_classes", default=2, type=int, help="number of the classification types"
+    )
+    parser.add_argument(
+        "--data_dir",
+        default="/vol/miltank/users/aswa/data/msseg2",
+        type=str,
+        help="path to dataset",
+    )
+    parser.add_argument("--datalist", default=None, type=list, help="datalist")
+    parser.add_argument("--preprocess", default=False, type=bool, help="preprocess")
+    parser.add_argument("--dim", default=2, type=int, help="dimension of the data")
+    parser.add_argument(
+        "--loss", default="tripleloss", type=str, help="resume from checkpoint"
+    )
+    parser.add_argument("--model_type", default="", type=str, help="model type")
+    parser.add_argument(
+        "--layer_decay",
+        type=float,
+        default=0.75,
+        help="layer-wise learning rate decay (default: 0.75)",
+    )
+
+    return parser
+
+
+class CustomBatchSampler(Sampler):
+    def __init__(self, dataset, phase, batch_size):
+        """
+        Custom Batch Sampler to ensure a balanced ratio of non-zero `x` and zero `x` samples.
+
+        Args:
+            fully_non_zero_pairs (list): List of indices for samples with non-zero `x`.
+            extra_from_xref (list): List of indices for samples with zero `x`.
+            batch_size (int): Number of samples per batch.
+            phase (str): Mode of operation ('train' or 'val'). Defaults to 'train'.
+        """
+        self.fully_non_zero_pairs = dataset.fully_non_zero_pairs
+        self.additional_pairs = dataset.additional_pairs
+        self.batch_size = batch_size
+        self.phase = phase
+
+        # Compute the ratio of non-zero samples
+        total_pairs = len(self.fully_non_zero_pairs) + len(self.additional_pairs)
+        self.non_zero_ratio = (
+            len(self.fully_non_zero_pairs) / total_pairs if total_pairs > 0 else 0
+        )
+
+        self.batches = []
+
+    def shuffle_batches(self):
+        """Create and shuffle batches."""
+        if self.phase == "train":
+            np.random.shuffle(self.fully_non_zero_pairs)
+            np.random.shuffle(self.additional_pairs)
+
+        non_zero_idx = 0
+        zero_idx = 0
+
+        self.batches = []
+
+        # Calculate number of non-zero and zero samples to include
+        num_non_zero = int(round(self.non_zero_ratio * self.batch_size))
+        num_zero = self.batch_size - num_non_zero
+
+        # Create batches based on the computed ratio
+        while non_zero_idx < len(self.fully_non_zero_pairs) or zero_idx < len(
+            self.additional_pairs
+        ):
+            batch = []
+
+            # Add non-zero samples to the batch
+            for _ in range(num_non_zero):
+                if non_zero_idx < len(self.fully_non_zero_pairs):
+                    batch.append(self.fully_non_zero_pairs[non_zero_idx])
+                    non_zero_idx += 1
+
+            # Add zero samples to the batch
+            for _ in range(num_zero):
+                if zero_idx < len(self.additional_pairs):
+                    batch.append(self.additional_pairs[zero_idx])
+                    zero_idx += 1
+
+            if len(batch) == self.batch_size:
+                self.batches.append(batch)
+
+        if self.phase == "train":
+            # Shuffle the batches
+            np.random.shuffle(self.batches)
+
+    def __iter__(self):
+        self.shuffle_batches()
+        for batch in self.batches:
+            yield batch
+
+    def __len__(self):
+        return len(self.batches)
+
+
+def get_crop_size(original_size, max_dim):
+    x_dim, y_dim, z_dim = original_size
+
+    # Calculate the padding required for each axis to center the data
+    x_pad_before = (max_dim - x_dim) // 2
+    x_pad_after = max_dim - x_dim - x_pad_before
+
+    y_pad_before = (max_dim - y_dim) // 2
+    y_pad_after = max_dim - y_dim - y_pad_before
+
+    z_pad_before = (max_dim - z_dim) // 2
+    z_pad_after = max_dim - z_dim - z_pad_before
+
+    return (
+        (x_pad_before, x_pad_after),
+        (y_pad_before, y_pad_after),
+        (z_pad_before, z_pad_after),
+    )
+
+# Initialize new model
+def get_network_new(args):
+    model = VNet(n_channels=args.in_chans, n_classes=args.nb_classes).to(args.device)
+    return model.to(args.device)
+
+
+def train_one_epoch(
+    model,
+    criterion,
+    data_loader,
+    optimizer,
+    device,
+    epoch,
+    loss_scaler,
+    max_norm=0,
+    log_writer=None,
+    args=None,
+    mix_up_fn=None,
+):
+    model.train(True)
+    metric_logger = misc.MetricLogger(delimiter="  ")
+    metric_logger.add_meter("lr", misc.SmoothedValue(window_size=1, fmt="{value:.6f}"))
+    header = "Epoch: [{}]".format(epoch)
+    print_freq = 20
+
+    accum_iter = args.accum_iter
+
+    optimizer.zero_grad()
+
+    if log_writer is not None:
+        print("log_dir: {}".format(log_writer.log_dir))
+
+    for data_iter_step, (image_1, image_2, targets_diff) in enumerate(
+            metric_logger.log_every(data_loader, print_freq, header)
+        ):
+        if data_iter_step % accum_iter == 0:
+            lr_sched.adjust_learning_rate(
+                optimizer, data_iter_step / len(data_loader) + epoch, args
+            )
+        image_sub = image_1 - image_2
+        samples = torch.cat([image_1, image_2, image_sub], dim=1)
+
+        samples = samples.to(device, non_blocking=True)
+        targets_diff = targets_diff.to(device, non_blocking=True)
+        
+        with torch.cuda.amp.autocast(enabled=False):
+            output_1, output_2, output_3 = model(samples)
+            loss = criterion(output_3, targets_diff)
+
+        # Compute loss
+       
+        y1 = F.softmax(output_1, dim=1)
+        y2 = F.softmax(output_2, dim=1)
+        y3 = F.softmax(output_3, dim=1)
+
+        loss_value = loss.item()
+
+        if not math.isfinite(loss_value):
+            print("Loss is {}, stopping training".format(loss_value))
+            sys.exit(1)
+
+        loss /= accum_iter
+        loss_scaler(
+            loss,
+            optimizer,
+            clip_grad=max_norm,
+            parameters=model.parameters(),
+            create_graph=False,
+            update_grad=(data_iter_step + 1) % accum_iter == 0,
+        )
+        if (data_iter_step + 1) % accum_iter == 0:
+            optimizer.zero_grad()
+
+        torch.cuda.synchronize()
+        
+        metric_logger.update(loss=loss_value)
+        
+        # Log min and max learning rate
+        min_lr = 10.0
+        max_lr = 0.0
+        for group in optimizer.param_groups:
+            min_lr = min(min_lr, group["lr"])
+            max_lr = max(max_lr, group["lr"])
+        metric_logger.update(lr=max_lr)
+
+        loss_value_reduce = misc.all_reduce_mean(loss_value)
+
+        if log_writer is not None and (data_iter_step + 1) % accum_iter == 0:
+            epoch_1000x = int((data_iter_step / len(data_loader) + epoch) * 1000)
+            log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
+            log_writer.add_scalar("lr", max_lr, epoch_1000x)
+
+        # Convert to binary masks for logging
+        label = torch.argmax(targets_diff, dim=1)
+        pred = torch.argmax(output_3, dim=1)
+        image_1, image_2 = samples[:,0], samples[:,2]
+        
+        sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
+        
+        if (data_iter_step + 1) % (4 * accum_iter) == 0:
+            log_predictions_to_wandb(
+                    samples=sample_dict,
+                    step_name="train_images",
+                    epoch=epoch,
+                    )
+
+        del samples, targets_diff
+        sys.stdout.flush()
+        torch.cuda.empty_cache()
+
+    # Synchronize metrics between processes
+    metric_logger.synchronize_between_processes()
+    print("Averaged stats:", metric_logger)
+
+    return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
+
+@torch.no_grad()
+def evaluate(data_loader, model, device, model_type):
+    """
+    Evaluate the model and calculate metrics using MONAI metrics.
+    """
+    # Initialize MONAI metrics
+    dice_metric = DiceMetric(include_background=False, reduction="mean", ignore_empty=False)
+
+    # Loss function
+    criterion = DiceFocalLoss(include_background = False, reduction = "mean", softmax = True)
+
+    metric_logger = misc.MetricLogger(delimiter="  ")
+    header = "Test:"
+
+    # Switch to evaluation mode
+    model.eval()
+
+    # Initialize tensors for accumulated outputs (move to CPU after the loop)
+    outGT_diff = torch.FloatTensor().to(device)
+    outPRED_diff = torch.FloatTensor().to(device)
+
+    for batch in metric_logger.log_every(data_loader, 10, header):
+        images, target_diff = batch
+        images = images.to(device, non_blocking=True)
+        target_diff = target_diff.to(device, non_blocking=True)
+        
+        # Compute output 
+        with torch.cuda.amp.autocast(enabled=False):
+            # output_diff = sliding_window_inference(
+            #     images, roi_size=(80,80,80), sw_batch_size=4, predictor=model, overlap=0.5
+            # )
+            output_diff = model(images)
+            loss = criterion(output_diff, target_diff)
+
+        # Compute output to binary mask
+        output_diff = torch.argmax(output_diff, dim=1, keepdim=True)
+        target_diff = torch.argmax(target_diff, dim=1, keepdim=True)
+
+        # Append results for metrics calculation later
+        outPRED_diff = torch.cat((outPRED_diff, output_diff), 0)
+        outGT_diff = torch.cat((outGT_diff, target_diff), 0)
+
+        # Update loss logger
+        metric_logger.update(loss=loss.item())
+
+        # Log images in wandb
+        log_predictions_to_wandb(
+            samples={'image_1': images[:, 0], 'image_2': images[:, 1], 'label': target_diff, 'pred': output_diff},
+            step_name="val_images",
+            epoch=0,
+        )
+
+    # Compute metrics on the accumulated predictions and targets
+    dice_score_diff = dice_metric(outPRED_diff, outGT_diff)
+
+    # Log metrics
+    metric_logger.update(dice_diff=dice_score_diff.mean().item())
+
+    # Synchronize metrics across processes if using distributed training
+    metric_logger.synchronize_between_processes()
+
+    del outGT_diff, outPRED_diff
+
+    # Return a dictionary of average metrics
+    return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
+
+
+# Evaluate the model on the test set
+@torch.no_grad()
+def evaluate_test(data_loader, model, device, model_type):
+    metrics = []
+    metric_logger = misc.MetricLogger(delimiter="  ")
+    header = "Test:"
+
+    metric_fns = [EvalDiceScore().to(device), LesionF1ScoreCalculator().to(device), EvalPPV().to(device), EvalVolumeDifference().to(device), EvalLFPR().to(device), EvalLTPR().to(device)]
+    # res = 240  # Resolution of the 3D volume
+    # orig_res = (193, 229, 193)  # Original resolution of the 3D volume
+    # x_pad, y_pad, z_pad = get_crop_size(orig_res, res)
+
+    total_metrics = torch.zeros(len(metric_fns)).to(device)
+    all_patient_metrics = []  # To store metrics for each patient
+    empty_total_metrics = torch.zeros(len(metric_fns)).to(device)
+    nonempty_total_metrics = torch.zeros(len(metric_fns)).to(device)
+    empty_count = 0
+    nonempty_count = 0
+    empty_patient_metrics = []
+    nonempty_patient_metrics = []
+
+
+    # switch to evaluation mode
+    model.eval()
+
+    with torch.no_grad():
+        # setup
+        n_samples = 0
+        roi = (128, 128, 128)  # Define the region of interest size for sliding window inference
+        #data_shape = [res, res, res]
+
+        for batch in metric_logger.log_every(data_loader, 10, header):
+            data, target_diff = batch
+            data = data.to(device, non_blocking=True)
+            target_diff = target_diff.to(device, non_blocking=True)
+
+            # data, target_diff = (
+            #     rearrange(data, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True),
+            #     rearrange(target_diff, 'b n c h w d -> (b n) c h w d').to(device, non_blocking=True)
+            # )
+            patient_metrics = torch.zeros(len(metric_fns)).to(device)
+
+            output_diff = sliding_window_inference(
+                inputs=data,
+                roi_size=roi,
+                sw_batch_size=4,
+                predictor=model,
+                overlap=0.5,
+            )
+
+            # output to probability
+            output_diff = torch.argmax(output_diff, dim=1, keepdim=True)
+            target_diff = torch.argmax(target_diff, dim=1, keepdim=True)
+
+            path = os.path.join(args.output_dir, "test")
+            os.makedirs(path, exist_ok=True)
+            evaluate_3D(
+                            output_diff,
+                            target_diff,
+                            metric_fns,
+                            path,
+                            n_samples,
+                            patient_metrics,
+                            total_metrics,
+                            device,
+                            # x_pad,
+                            # y_pad,
+                            # z_pad,
+                        )
+
+            # Store patient metrics
+            all_patient_metrics.append(patient_metrics.clone())
+
+            if torch.sum(target_diff) == 0:  # Empty target difference
+                empty_patient_metrics.append(patient_metrics.clone())
+                empty_total_metrics += patient_metrics
+                empty_count += 1
+            else:  # Non-empty target difference
+                nonempty_patient_metrics.append(patient_metrics.clone())
+                nonempty_total_metrics += patient_metrics  # Only add difference component
+                nonempty_count += 1
+
+            # Logging patient metrics
+            print("---------------------------------")
+            print(f"Patient {int(n_samples)}:")
+            for i, met in enumerate(metric_fns):
+                # Segmentation metrics
+                print(f"      {met} : {patient_metrics[i].item()}")
+
+                sys.stdout.flush()
+            n_samples += 1
+
+    print("================================")
+    print("Averaged over all patients:")
+
+    for i, met in enumerate(metric_fns):
+        # Difference component metrics - Empty targets
+        if empty_count > 0:
+            mean_metric_empty = empty_total_metrics[i].item() / empty_count
+            patient_metrics_np_empty = np.array(
+                [patient[i].item() for patient in empty_patient_metrics]
+            )
+            std_metric_empty = np.std(patient_metrics_np_empty)
+
+            print(f"      {met} (diff, empty): {mean_metric_empty:.4f} ± {std_metric_empty:.4f}")
+            metrics.append(mean_metric_empty)
+        
+        # Difference component metrics - Non-empty targets
+        if nonempty_count > 0:
+            mean_metric_nonempty = nonempty_total_metrics[i].item() / nonempty_count
+            patient_metrics_np_nonempty = np.array(
+                [patient[i].item() for patient in nonempty_patient_metrics]
+            )
+            std_metric_nonempty = np.std(patient_metrics_np_nonempty)
+
+            print(f"      {met} (diff, non-empty): {mean_metric_nonempty:.4f} ± {std_metric_nonempty:.4f}")
+            metrics.append(mean_metric_nonempty)
+
+
+    return metrics
+
+@torch.no_grad()
+def evaluate_3D(
+    output_diff,
+    target_diff,
+    metric_fns,
+    path,
+    patient,
+    patient_metrics,
+    total_metrics,
+    device,
+    # x_pad,
+    # y_pad,
+    # z_pad,
+):
+    
+    seg_volume_diff = torch.squeeze(output_diff).int().cpu().detach().numpy()
+    # cropped_seg_volume_diff = seg_volume_diff[
+    #     x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
+    # ]
+    seg_volume_diff = postprocessing(seg_volume_diff)
+
+    target_volume_diff = torch.squeeze(target_diff).int().cpu().detach().numpy()
+    # cropped_target_volume_diff = target_volume_diff[
+    #     x_pad[0] : -x_pad[1], y_pad[0] : -y_pad[1], z_pad[0] : -z_pad[1]
+    # ]
+
+    # Convert to tensors
+    processed_seg_volume_diff = (
+        torch.tensor(seg_volume_diff).unsqueeze(0).to(device)
+    )
+    processed_target_volume_diff = (
+        torch.tensor(target_volume_diff).unsqueeze(0).to(device)
+    )
+
+    # Computing metrics on the main segmentation and the difference component
+    for i, metric in enumerate(metric_fns):
+        # Difference component metrics
+        current_metric_diff = metric(
+            processed_seg_volume_diff, processed_target_volume_diff
+        )
+        patient_metrics[i] += current_metric_diff
+        total_metrics[i] += current_metric_diff
+
+
+
+def set_seed(seed: int = 42) -> None:
+    np.random.seed(seed)
+    random.seed(seed)
+    torch.manual_seed(seed)
+
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    print(f"Random seed set as {seed}")
+
+
+def load_split_indices(indices_path):
+    """
+    Load train, val, and test indices for fold k from split files.
+    """
+    train_ids = pickle.load(open(os.path.join(indices_path, "train"), "rb"))
+    test_ids = pickle.load(open(os.path.join(indices_path, "test"), "rb"))
+
+    return train_ids, test_ids
+
+
+def main(args):
+    device = torch.device(args.device)
+
+    # Initialize logging directories
+    output_dir = os.path.join(args.output_dir, "checkpoints")
+    os.makedirs(output_dir, exist_ok=True)
+    patch_size = (args.patch_size, args.patch_size, args.patch_size)
+
+    if args.log_dir is not None:
+        log_dir = os.path.join(args.log_dir)
+        os.makedirs(log_dir, exist_ok=True)
+
+    # Load train, val, and test indices
+    train_set, test_set = load_split_indices(args.indices_path)
+
+    # Dataset creation
+    train_data = DatasetSeg(
+        args.data_dir,
+        train_set,
+        transforms=get_transforms_coact("train", patch_size),
+        phase="train",
+        preprocess=args.preprocess,
+        view=None,
+    )
+
+    test_data = DatasetSeg(
+        args.data_dir,
+        test_set,
+        transforms=get_transforms_coact("test", (192, 224, 192)),
+        phase="test",
+        preprocess=args.preprocess,
+        view=None,
+    )
+
+    # DataLoaders
+    train_dataloader = DataLoader(
+        train_data,
+        batch_size=args.batch_size,
+        shuffle=True,
+        num_workers=args.num_workers,
+        pin_memory=args.pin_mem,
+    )
+    test_dataloader = DataLoader(
+        test_data,
+        batch_size=1,
+        shuffle=False,
+        num_workers=args.num_workers,
+        pin_memory=args.pin_mem,
+    )
+
+    # Load model and pretrained weights
+    model_ = get_network_new(args).to(device)
+    model_without_ddp = model_
+    num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+    print(f"Model size: {num_params:.2f}M")
+
+    # checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
+    # checkpoint_path = "/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/checkpoint-fold_0_min_loss_model.pth"
+    # checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    # checkpoint_model = checkpoint['model']
+
+    # model_dict = model_.state_dict()
+    # loaded_keys = [k for k in checkpoint_model if k in model_dict and model_dict[k].shape == checkpoint_model[k].shape]
+    # for k in loaded_keys:
+    #     model_dict[k] = checkpoint_model[k]
+    # model_.load_state_dict(model_dict)
+
+    # # Unfreeze all layers
+    # for param in model_.parameters():
+    #     param.requires_grad = True
+    
+    eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
+
+    if args.lr is None:  # only base_lr is specified
+            args.lr = args.blr * eff_batch_size / 256
+
+    print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+    print("actual lr: %.2e" % args.lr)
+
+    param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+    optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+    loss_scaler = NativeScaler()
+
+    criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
+
+    loss_scaler = NativeScaler()
+
+    log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+    log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+
+    print(f"Training for {args.epochs} epochs")
+    start_time = time.time()
+    max_dice, min_loss = 0, torch.inf
+
+    for epoch in range(args.epochs):
+        train_stats = train_one_epoch(
+            model_,
+            criterion,
+            train_dataloader,
+            optimizer,
+            device,
+            epoch,
+            loss_scaler,
+            args.clip_grad,
+            log_writer=log_writer_train,
+            args=args,
+            mix_up_fn=None,
+        )
+
+        model_.eval()
+        dice_sample = test_patch.var_all_case_coact(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+
+        print(f"Dice diff - Val: {dice_sample:.6f}")
+
+        max_dice = select_best_model(
+            args=args,
+            epoch=epoch,
+            loss_scaler=loss_scaler,
+            max_val=max_dice,
+            model=model_,
+            optimizer=optimizer,
+            cur_val=dice_sample,
+            model_name="best_dice_model",
+            output_dir=output_dir,
+        )
+
+        log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+        log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
+
+        if misc.is_main_process():
+            log_writer_train.flush()
+            log_stats = {
+                **{f"train_{k}": v for k, v in train_stats.items()},
+                "epoch": epoch,
+            }
+            with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+                f.write(json.dumps(log_stats) + "\n")
+
+    total_time = time.time() - start_time
+    print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
+    del model_, optimizer, criterion, loss_scaler
+
+    # Test phase
+    model = get_network_new(args).to(device)
+    checkpoint_path = os.path.join(output_dir, "checkpoint-min_loss_model.pth")
+    checkpoint = torch.load(checkpoint_path, map_location="cpu")
+    model.load_state_dict(checkpoint["model"], strict=False)
+
+    _ = evaluate_test(
+        data_loader=test_dataloader,
+        model=model,
+        device=device,
+        model_type=args.model_type,
+    )
+
+def select_best_model(
+    args,
+    epoch,
+    loss_scaler,
+    max_val,
+    model,
+    optimizer,
+    cur_val,
+    model_name="best_dice_model",
+    output_dir=None,
+):
+    if cur_val > max_val:
+        print(f"saving {model_name} @ epoch {epoch}")
+        max_val = cur_val
+        misc.save_model(
+            args=args,
+            model=model,
+            optimizer=optimizer,
+            loss_scaler=loss_scaler,
+            epoch=model_name,
+            output_dir=output_dir,
+        )
+    return max_val
+
+
+def select_min_loss_model(
+    args,
+    epoch,
+    loss_scaler,
+    min_val,
+    model,
+    optimizer,
+    cur_val,
+    model_name="min_loss_model",
+    output_dir=None,
+):
+    if cur_val < min_val:
+        print(f"saving {model_name} @ epoch {epoch}")
+        min_val = cur_val
+        misc.save_model(
+            args=args,
+            model=model,
+            optimizer=optimizer,
+            loss_scaler=loss_scaler,
+            epoch=model_name,
+            output_dir=output_dir,
+        )
+    return min_val
+
+
+if __name__ == "__main__":
+    args = get_args_parser()
+    args = args.parse_args()
+    set_seed(args.seed)
+    # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    # torch.use_deterministic_algorithms(True)
+    wandb.init(project="test", name="coactseg", config=args, sync_tensorboard=True)
+    main(args)
+    wandb.finish()
