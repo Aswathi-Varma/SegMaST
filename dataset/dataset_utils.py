@@ -60,12 +60,14 @@ def remove_random_samples(non_zero_slices, percentage=5):
 
 def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.LONGITUDINAL, view=None, fold=None):
     non_zero_diff_slices = None
-    non_zero_pairs, additional_pairs = None, None
+    additional_slices = None
+    non_zero_pairs = None
+    additional_pairs = None
     #get first 5 elements of datalist
     print(f'Length of datalist: {len(datalist)}')
     if preprocess:
         print('Preprocessing files...')
-        non_zero_diff_slices = preprocess_files(data_dir, datalist, phase)
+        non_zero_diff_slices, additional_slices = preprocess_files(data_dir, datalist, phase)
         print('Files preprocessed.')
     if mode == Mode.LONGITUDINAL:
         data_dir_paths = retrieve_paths_longitudinal(get_patient_paths(data_dir, datalist, phase)).items()
@@ -78,32 +80,35 @@ def retrieve_data_dir_paths(data_dir, datalist, phase, preprocess, mode = Mode.L
     for patient in patient_keys:
             _data_dir_paths += data_dir_paths[patient]
     
-    #if phase == 'train' or phase == 'val':
-    _data_dir_paths, non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, non_zero_diff_slices,
+    if phase == 'train' or phase == 'val':
+        data_dir_paths_final, non_zero_pairs, additional_pairs = retrieve_filtered_data_dir_paths(data_dir, phase, _data_dir_paths, non_zero_diff_slices, additional_slices,
                                                            mode, view, fold)
+        
+    else:
+        data_dir_paths_final = _data_dir_paths
 
-    return _data_dir_paths, non_zero_pairs, additional_pairs
+    return data_dir_paths_final, non_zero_pairs, additional_pairs
 
-def balance_non_zero_pairs(phase, data_dir_paths, non_zero_x, root_dir, fold):
-    ratio = 2
+def balance_non_zero_pairs(phase, data_dir_paths, non_zero_x, additional_x, ratio):
+
     additional_pairs = []
     # Step 1: Categorize pairs
     non_zero_x_pairs = [
         (xref, x) for xref, x in data_dir_paths if x in non_zero_x
     ]
-    zero_x_pairs = [
-        (xref, x) for xref, x in data_dir_paths if x not in non_zero_x
+    additional_x_pairs = [
+        (xref, x) for xref, x in data_dir_paths if x in additional_x
     ]
     
     print(f"Non-zero x pairs: {len(non_zero_x_pairs)}")
 
     # Adjust counts if phase is 'val'
-    if phase == "val":
-        non_zero_x_pairs = non_zero_x_pairs[: len(non_zero_x_pairs) // 2]
-        zero_x_pairs = zero_x_pairs[: len(zero_x_pairs) // 2]
+    # if phase == "val":
+    #     non_zero_x_pairs = non_zero_x_pairs[: len(non_zero_x_pairs) // 4]
+    #     additional_x_pairs = additional_x_pairs[: len(additional_x_pairs) // 4]
 
-        print("Validation Phase - Adjusted counts:")
-        print(f"Non-zero x pairs: {len(non_zero_x_pairs)}")
+    #     print("Validation Phase - Adjusted counts:")
+    #     print(f"Non-zero x pairs: {len(non_zero_x_pairs)}")
 
     # Step 2: Include all non_zero_pairs
     selected_pairs = non_zero_x_pairs[:]
@@ -116,11 +121,24 @@ def balance_non_zero_pairs(phase, data_dir_paths, non_zero_x, root_dir, fold):
 
     if remaining_needed > 0:
         # Define a percentage for pairs from fully_zero_pairs
-        additional_zero_pairs = random.sample(zero_x_pairs, min(len(zero_x_pairs), remaining_needed))
+        additional_zero_pairs = random.sample(additional_x_pairs, min(len(additional_x_pairs), remaining_needed))
 
         # Extend the remaining with selected pairs
         additional_pairs = additional_zero_pairs
         print(f"Additional pairs: {len(additional_pairs)}")
+        
+    if phase == "val":
+
+        # 1) choose half randomly
+        half = len(selected_pairs) // 2
+        selected_pairs = random.sample(selected_pairs, half)
+
+        # 2) choose 1/8th randomly
+        one_eighth = max(1, len(additional_pairs) // 8)  
+        additional_pairs = random.sample(additional_pairs, one_eighth)
+
+        print("Length half: {}".format(len(selected_pairs)))
+        print("Length one eighth: {}".format(len(additional_pairs)))
 
     return selected_pairs, additional_pairs
 
@@ -198,9 +216,8 @@ def preprocess_files_duplicate(root_dir, datalist, phase, base_path='data', fold
 
 def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
     patients = datalist
-    non_zero_slices = []
+    additional_slices = []
     non_zero_diff_slices = []
-    zero_data_slices = []
     i_patients = len(patients) + 1
     for patient in patients:
         print(f'Processing patient {patient}')
@@ -248,21 +265,20 @@ def preprocess_files(root_dir, datalist, phase, base_path='data', fold=None):
                 print(f'rotated_labels_diff shape: {rotated_labels_diff.shape}')
 
                 # create slices through all views
-                temp_zero_data, temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(transformed_data, rotated_labels, rotated_labels_diff,
+                temp_non_zero_slices, temp_non_zero_diff_slices = create_slices(transformed_data, rotated_labels, rotated_labels_diff,
                                                                                 os.path.join(patient_path, base_path, str(timestep)), value)
-                
-                print(f'Patient {patient} - Timepoint {timestep} - Non-zero slices: {len(temp_non_zero_slices)} - Non-zero diff slices: {len(temp_non_zero_diff_slices)} - Zero data slices: {len(temp_zero_data)}')
+
+                print(f'Patient {patient} - Timepoint {timestep} - Non-zero slices: {len(temp_non_zero_slices)} - Non-zero diff slices: {len(temp_non_zero_diff_slices)}')
                 sys.stdout.flush()
-                non_zero_slices += temp_non_zero_slices
+                additional_slices += temp_non_zero_slices
                 non_zero_diff_slices += temp_non_zero_diff_slices
-                zero_data_slices += temp_zero_data
 
         i_patients += 1
 
-    print(f'Non-zero slices: {len(non_zero_slices)} - Non-zero diff slices: {len(non_zero_diff_slices)} - Zero data slices: {len(zero_data_slices)}')
+    print(f'Additional Non-zero slices: {len(additional_slices)} - Non-zero diff slices: {len(non_zero_diff_slices)}')
     sys.stdout.flush()
 
-    return non_zero_diff_slices
+    return non_zero_diff_slices, additional_slices
 
 def pad_to_largest_dimension(data_path, label=False):
     # Load the NIfTI file
@@ -335,7 +351,8 @@ def create_slices(data, label, label_diff, timestep_path, modality):
     #empty_slices = []
     non_zero_slices = []
     non_zero_diff_slices = []
-    zero_data = []
+
+    min_val = 10  # minimum sum of intensities to consider a slice non-empty
     for view in list(Views):
         name, axis = view.name, view.value
         temp_data = np.moveaxis(data, axis, 0)
@@ -345,18 +362,13 @@ def create_slices(data, label, label_diff, timestep_path, modality):
         for i, (data_slice, label_slice, label_diff_slice)  in enumerate(zip(temp_data, temp_labels, temp_labels_diff)):
             path = os.path.join(timestep_path, str(axis), f'{i:03}')
             full_path = os.path.join(path, f'{modality}.h5')
-        
-            if i == 0:
-                min_val = np.sum(data_slice)
-            
-            if np.sum(data_slice) <= min_val:
-                zero_data.append(path)
-            
-            if np.sum(label_slice) > 0: 
-                non_zero_slices.append(path)
 
             if np.sum(label_diff_slice) > 0:
                 non_zero_diff_slices.append(path)
+                
+            else:
+                if np.sum(data_slice) > min_val:
+                    non_zero_slices.append(path)
         
             while not os.path.exists(full_path):  # sometimes file is not created correctly => Just redo until it exists
                 if not os.path.exists(path):
@@ -366,7 +378,7 @@ def create_slices(data, label, label_diff, timestep_path, modality):
                     data_file.create_dataset('label', data=label_slice, dtype='i')
                     data_file.create_dataset('label_diff', data=label_diff_slice, dtype='i')
 
-    return zero_data, non_zero_slices, non_zero_diff_slices
+    return non_zero_slices, non_zero_diff_slices
 
 
 def retrieve_paths_static(patient_paths):
@@ -426,47 +438,38 @@ def get_patient_paths(data_dir, datalist, phase):
      
     return patient_paths
 
-def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, non_zero_diff_slices, mode, view: Views = None, fold=None):
+def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, non_zero_diff_slices, additional_slices, mode, view: Views = None, fold=None):
     # Build fold suffix string
     fold_suffix = f"_{fold}" if fold is not None else ""
 
     # Build file paths
     non_zero_diff_slices_path = os.path.join(root_dir, f'non_zero_diff_slices_{phase}{fold_suffix}.pckl')
-    non_zero_pairs_path = os.path.join(root_dir, f'non_zero_pairs_{phase}{fold_suffix}.pckl')
-    additional_pairs_path = os.path.join(root_dir, f'additional_pairs_{phase}{fold_suffix}.pckl')
-
-    # Handle data_dir_path with optional view name
+    additional_slices_path = os.path.join(root_dir, f'additional_slices_{phase}{fold_suffix}.pckl')
     view_suffix = f"_{view.name}" if view else ""
     data_dir_path = os.path.join(root_dir, f'data_dir_{mode.value}_{phase}{view_suffix}{fold_suffix}.pckl')
 
-    if non_zero_diff_slices:
-        pickle.dump(non_zero_diff_slices, open(non_zero_diff_slices_path, 'wb'))
+    if os.path.exists(data_dir_path) and os.path.exists(non_zero_diff_slices_path) and os.path.exists(additional_slices_path):
+        data_dir_paths_final = pickle.load(open(data_dir_path, 'rb'))
+        non_zero_pairs = pickle.load(open(non_zero_diff_slices_path, 'rb'))
+        additional_pairs = pickle.load(open(additional_slices_path, 'rb'))
 
-    if os.path.exists(non_zero_pairs_path) and os.path.exists(additional_pairs_path):
-        # Already preprocessed — load directly
-        non_zero_pairs = pickle.load(open(non_zero_pairs_path, 'rb'))
-        additional_pairs = pickle.load(open(additional_pairs_path, 'rb'))
-        data_dir_paths = non_zero_pairs + additional_pairs
-        print(f'Elements in data_dir_paths: {len(data_dir_paths)}')
     else:
-        if not non_zero_diff_slices:
-            non_zero_diff_slices = pickle.load(open(non_zero_diff_slices_path, 'rb'))
-
-        print(f'Elements in data_dir_paths before filtering empty slices: {len(data_dir_paths)}')
-
-        if mode == Mode.STATIC:
-            data_dir_paths = [x for x in data_dir_paths if x not in set(non_zero_diff_slices)]
+        
+        if phase == 'train':
+            ratio = 2
         else:
-            non_zero_pairs, additional_pairs = balance_non_zero_pairs(
-                phase, data_dir_paths, non_zero_diff_slices, root_dir, fold
-            )
-            data_dir_paths = non_zero_pairs + additional_pairs
+            ratio = 2
 
-        print(f'Elements in data_dir_paths after filtering empty slices: {len(data_dir_paths)}')
+        non_zero_pairs, additional_pairs = balance_non_zero_pairs(
+                phase, data_dir_paths, non_zero_diff_slices, additional_slices, ratio)
 
-        pickle.dump(data_dir_paths, open(data_dir_path, 'wb'))
-        pickle.dump(non_zero_pairs, open(non_zero_pairs_path, 'wb'))
-        pickle.dump(additional_pairs, open(additional_pairs_path, 'wb'))
+        data_dir_paths_final = non_zero_pairs + additional_pairs
 
-    return data_dir_paths, non_zero_pairs, additional_pairs
+        print("Length data_dir_paths before filtering:", len(data_dir_paths_final))
+        print("Length data_dir_paths after filtering:", len(data_dir_paths_final))
 
+        pickle.dump(data_dir_paths_final, open(data_dir_path, 'wb'))
+        pickle.dump(non_zero_pairs, open(non_zero_diff_slices_path, 'wb'))
+        pickle.dump(additional_pairs, open(additional_slices_path, 'wb'))
+
+    return data_dir_paths_final, non_zero_pairs, additional_pairs

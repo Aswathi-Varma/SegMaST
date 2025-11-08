@@ -21,7 +21,7 @@ import torch.nn.functional as F
 from timm.models.layers import DropPath, to_2tuple, trunc_normal_
 import math
 # Load model directly
-from transformers import SegformerForSemanticSegmentation
+from transformers import SegformerForSemanticSegmentation, SegformerConfig
 
 class LayerNorm(nn.Module):
     r""" LayerNorm that supports two data formats: channels_last (default) or channels_first.
@@ -256,9 +256,34 @@ class SegMaSTN(nn.Module):
         self.layer_scale_init_value = layer_scale_init_value
 
         self.spatial_dims = spatial_dims
+        
+        # Create config with custom parameters
+        # config = SegformerConfig(
+        #     num_channels=in_chans,  # Set your input channels here
+        #     num_labels=num_classes,  # Number of segmentation classes
+        #     # Optional: specify which Segformer variant (B0-B5)
+        #     # B0 config (lightest):
+        #     depths=[2, 2, 2, 2],
+        #     hidden_sizes=[32, 64, 160, 256],
+        #     decoder_hidden_size=256,
+        #     num_attention_heads=[1, 2, 5, 8],
+        #     mlp_ratios=[4, 4, 4, 4]
+        # )
+        
+    #     config = SegformerConfig(
+    #     num_channels=in_chans,
+    #     num_labels=num_classes,
+    #     depths=[2, 2, 2, 2],
+    #     hidden_sizes=[64, 128, 320, 512],
+    #     decoder_hidden_size=256
+    # )
+
+        # Initialize model with random weights
+        # backbone = SegformerForSemanticSegmentation(config)
+
 
         backbone = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b0-finetuned-ade-512-512")
-
+        
         # modify backbone input channels
         backbone.segformer.encoder.patch_embeddings[0].proj = nn.Conv2d(in_chans, self.feat_size[0], kernel_size=(7, 7), stride=(4, 4), padding=(3, 3)) 
         

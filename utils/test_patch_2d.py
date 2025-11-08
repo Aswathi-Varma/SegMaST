@@ -1,13 +1,12 @@
-import h5py
 import math
-import nibabel as nib
 import numpy as np
 from medpy import metric
 import torch
 import torch.nn.functional as F
-from tqdm import tqdm
 from skimage.measure import label
-import numpy as np
+import wandb
+import io
+import matplotlib.pyplot as plt
 import wandb
 import sys
 
@@ -20,19 +19,46 @@ def normalize_slice(slice_np):
         slice_np = np.zeros_like(slice_np)
     return slice_np
 
-def log_predictions_to_wandb(patch_1, patch_2):
-
+def log_predictions_to_wandb(image_1, image_2, pred, label, epoch, step):
+    with torch.no_grad():
         logs = {}
+        img_1 = image_1.cpu().squeeze().numpy()
+        img_2 = image_2.cpu().squeeze().numpy()
+        lbl = label.cpu().squeeze().numpy()
+        prd = pred.cpu().squeeze().numpy()
 
-        # Pick informative slice: prefer label if non-empty, else fallback to middle slice
-        z = patch_1.shape[-1] // 2
-        logs[f"sample"] = [
-            wandb.Image(normalize_slice(patch_1[:, :, z]), caption="Image BL"),
-            wandb.Image(normalize_slice(patch_2[:, :, z]), caption="Image PR"),
+        # ---- overlay LABEL ----
+        fig, ax = plt.subplots()
+        ax.imshow(img_2, cmap="gray")
+        ax.imshow(lbl, cmap="Reds", alpha=0.4)
+        ax.axis("off")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0)
+        buf.seek(0)
+        overlay_lbl = plt.imread(buf)
+        plt.close(fig)
+
+        # ---- overlay PRED ----
+        fig, ax = plt.subplots()
+        ax.imshow(img_2, cmap="gray")
+        ax.imshow(prd, cmap="Blues", alpha=0.4)
+        ax.axis("off")
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", bbox_inches="tight", pad_inches=0)
+        buf.seek(0)
+        overlay_prd = plt.imread(buf)
+        plt.close(fig)
+
+        # ---- log all images ----
+        logs[f"test_patch/epoch_{epoch}/sample_{step}"] = [
+            wandb.Image(img_1, caption="Image BL"),
+            wandb.Image(img_2, caption="Image PR"),
+            wandb.Image(overlay_lbl, caption="Label Overlay (Red)"),
+            wandb.Image(overlay_prd, caption="Pred Overlay (Blue)"),
         ]
-        wandb.log(logs)
+        wandb.log(logs, step=step)
 
-def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
+def var_all_case(model, loader, num_classes, epoch, patch_size=(80, 80), stride_xy=18, stride_z=4, device='cuda'):
 
     eps = 1e-6
     total_dice = 0.0
@@ -45,6 +71,9 @@ def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_x
 
         prediction, _ = test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=num_classes)
         prediction = prediction.to(device)
+
+        if i%10 == 0:
+            log_predictions_to_wandb(image_1, image_2, prediction, label, epoch, i)
 
         if prediction.sum().item() == 0:
             dice = 0.0
@@ -112,16 +141,12 @@ def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size
                 cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] \
                   = cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] + 1
 
-    # log_predictions_to_wandb(test_patch_1.cpu().numpy(), test_patch_2.cpu().numpy())
-
     score_map = score_map/cnt.unsqueeze(0)
     label_map = (score_map[0]>0.5).to(torch.uint8)
     if add_pad:
         label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h]
         score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h]
     return label_map, score_map
-
-
 
 def calculate_metric_percase(pred, gt):
     dice = metric.binary.dc(pred, gt)

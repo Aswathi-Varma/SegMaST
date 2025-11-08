@@ -287,7 +287,7 @@ def grouper(iterable, n):
     return zip(*args)
 
 
-def get_transforms_coact(mode, patch_size):
+def get_transforms_coact(mode, patch_size=None):
     if mode == "train":
         transform =transforms.Compose(
             [RandomRotFlip(), RandomRot(), WeightCrop(patch_size), ToTensor()]
