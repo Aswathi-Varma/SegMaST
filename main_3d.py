@@ -32,7 +32,7 @@ from model.SegFormer3D import SegFormer3D
 from monai.networks.nets.swin_unetr import SwinUNETR
 from utils.metrics import calculate_metric_percase
 import pandas as pd
-sys.stdout = open("output_swin_inf.log", "w")
+sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/output_swin.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -131,7 +131,7 @@ def get_args_parser():
         help="lower lr bound for cyclic schedulers that hit 0",
     )
     parser.add_argument(
-        "--epochs", default=2000, type=int, help="Number of epochs to train"
+        "--epochs", default=1000, type=int, help="Number of epochs to train"
     )
     parser.add_argument(
         "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
@@ -167,17 +167,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynswin/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/swin",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/swin",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/swin",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/swin",
         help="path where to save",
     )
     parser.add_argument(
@@ -411,7 +411,7 @@ def train_one_epoch(
         
         sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
         
-        if (data_iter_step + 1) % (4 * accum_iter) == 0:
+        if (data_iter_step + 1) % (64 * accum_iter) == 0:
             log_predictions_to_wandb(
                     samples=sample_dict,
                     step_name="train_images",
@@ -498,7 +498,7 @@ def evaluate(data_loader, model, device, model_type):
 # Evaluate the model on the test set
 @torch.no_grad()
 def evaluate_test(data_loader, model, device, args):
-    metrics = []
+    metrics, lesion_results_list = [], []
     metric_logger = misc.MetricLogger(delimiter="  ")
     header = "Test:"
 
@@ -562,6 +562,7 @@ def evaluate_test(data_loader, model, device, args):
                 patient_metrics,
                 total_metrics,
                 device,
+                lesion_results_list
             )
 
             # Store patient metrics
@@ -601,6 +602,11 @@ def evaluate_test(data_loader, model, device, args):
     csv_path = os.path.join(args.output_dir, "test", "per_patient_metrics.csv")
     df.to_csv(csv_path, index=False)
     print(f"\nPer-patient metrics saved to: {csv_path}")
+    
+    df = pd.DataFrame(lesion_results_list)
+    csv_path = os.path.join(args.output_dir, "test", "per_patient_lesion_metrics.csv")
+    df.to_csv(csv_path, index=False)
+    print(f"Lesion metrics saved to {csv_path}")
 
     print("================================")
     print("Averaged over all patients:")
@@ -640,7 +646,9 @@ def evaluate_3D(
     patient,
     patient_metrics,    
     total_metrics,
-    device,):
+    device,
+    lesion_results_list
+    ):
     """
     Evaluate 3D segmentation results.
     """
@@ -659,9 +667,22 @@ def evaluate_3D(
         os.path.join(path, f"{prefix}_gt.nii.gz"),
     )
 
-    metrics = calculate_metric_percase(
+    metrics, lesion_counts = calculate_metric_percase(
         output_vol, target_vol
     )
+    
+    # Store lesion results for this patient
+    lesion_results_list.append({
+        'patient_id': int(patient),
+        'TP': lesion_counts['TP'],
+        'FN': lesion_counts['FN'],
+        'FP': lesion_counts['FP'],
+        'total_gt_lesions': lesion_counts['total_gt'],
+        'total_pred_lesions': lesion_counts['total_pred'],
+        'sensitivity_lesion': lesion_counts['sel'],
+        'precision_lesion': lesion_counts['pl'],
+        'f1_lesion': lesion_counts['F1']
+    })
     
     # Computing metrics on the main segmentation and the difference component
     for i, metric in enumerate(metrics):
@@ -743,97 +764,82 @@ def main(args):
         pin_memory=args.pin_mem,
     )
 
-    # # Load model and pretrained weights
-    # model_ = get_network_new(args).to(device)
-    # model_without_ddp = model_
-    # num_params = sum(p.numel() for p in model_.parameters()) / 10**6
-    # print(f"Model size: {num_params:.2f}M")
-
-    # # checkpoint_path = os.path.join(args.checkpoint_dir, "checkpoint-fold_0_min_loss_model.pth")
-    # # checkpoint_path = "/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/checkpoint-fold_0_min_loss_model.pth"
-    # # checkpoint = torch.load(checkpoint_path, map_location="cpu")
-    # # checkpoint_model = checkpoint['model']
-
-    # # model_dict = model_.state_dict()
-    # # loaded_keys = [k for k in checkpoint_model if k in model_dict and model_dict[k].shape == checkpoint_model[k].shape]
-    # # for k in loaded_keys:
-    # #     model_dict[k] = checkpoint_model[k]
-    # # model_.load_state_dict(model_dict)
-
-    # # # Unfreeze all layers
-    # # for param in model_.parameters():
-    # #     param.requires_grad = True
+    # Load model and pretrained weights
+    model_ = get_network_new(args).to(device)
+    model_without_ddp = model_
+    num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+    print(f"Model size: {num_params:.2f}M")
     
-    # eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
+    eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-    # if args.lr is None:  # only base_lr is specified
-    #         args.lr = args.blr * eff_batch_size / 256
+    if args.lr is None:  # only base_lr is specified
+            args.lr = args.blr * eff_batch_size / 256
 
-    # print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
-    # print("actual lr: %.2e" % args.lr)
+    print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+    print("actual lr: %.2e" % args.lr)
 
-    # param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
-    # optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
-    # loss_scaler = NativeScaler()
+    param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+    optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+    loss_scaler = NativeScaler()
 
-    # criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
+    criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
 
-    # loss_scaler = NativeScaler()
+    loss_scaler = NativeScaler()
 
-    # log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
-    # log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+    log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+    log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
 
-    # print(f"Training for {args.epochs} epochs")
-    # start_time = time.time()
-    # max_dice, min_loss = 0, torch.inf
+    print(f"Training for {args.epochs} epochs")
+    start_time = time.time()
+    max_dice, min_loss = 0, torch.inf
 
-    # for epoch in range(args.epochs):
-    #     train_stats = train_one_epoch(
-    #         model_,
-    #         criterion,
-    #         train_dataloader,
-    #         optimizer,
-    #         device,
-    #         epoch,
-    #         loss_scaler,
-    #         args.clip_grad,
-    #         log_writer=log_writer_train,
-    #         args=args,
-    #         mix_up_fn=None,
-    #     )
+    for epoch in range(args.epochs):
+        train_stats = train_one_epoch(
+            model_,
+            criterion,
+            train_dataloader,
+            optimizer,
+            device,
+            epoch,
+            loss_scaler,
+            args.clip_grad,
+            log_writer=log_writer_train,
+            args=args,
+            mix_up_fn=None,
+        )
 
-    #     model_.eval()
-    #     dice_sample = test_patch.var_all_case(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+        model_.eval()
+        dice_sample = test_patch.var_all_case(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
 
-    #     print(f"Dice diff - Val: {dice_sample:.6f}")
+        print(f"Dice diff - Val: {dice_sample:.6f}")
 
-    #     max_dice = select_best_model(
-    #         args=args,
-    #         epoch=epoch,
-    #         loss_scaler=loss_scaler,
-    #         max_val=max_dice,
-    #         model=model_,
-    #         optimizer=optimizer,
-    #         cur_val=dice_sample,
-    #         model_name="best_dice_model",
-    #         output_dir=output_dir,
-    #     )
+        max_dice = select_best_model(
+            args=args,
+            epoch=epoch,
+            loss_scaler=loss_scaler,
+            max_val=max_dice,
+            model=model_,
+            optimizer=optimizer,
+            cur_val=dice_sample,
+            model_name="best_dice_model",
+            output_dir=output_dir,
+        )
 
-    #     log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
-    #     log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
+        log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+        log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
 
-    #     if misc.is_main_process():
-    #         log_writer_train.flush()
-    #         log_stats = {
-    #             **{f"train_{k}": v for k, v in train_stats.items()},
-    #             "epoch": epoch,
-    #         }
-    #         with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
-    #             f.write(json.dumps(log_stats) + "\n")
+        if misc.is_main_process():
+            log_writer_train.flush()
+            log_stats = {
+                **{f"train_{k}": v for k, v in train_stats.items()},
+                "epoch": epoch,
+            }
+            with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+                f.write(json.dumps(log_stats) + "\n")
 
-    # total_time = time.time() - start_time
-    # print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
-    # del model_, optimizer, criterion, loss_scaler
+    total_time = time.time() - start_time
+    print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
+    del model_, optimizer, criterion, loss_scaler
 
     # Test phase
     model = get_network_new(args).to(device)
@@ -904,6 +910,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    # wandb.init(project="seg-ms", name="dyn-c1", config=args, sync_tensorboard=True)
+    wandb.init(project="seg-ms", name="swin", group="msseg2", config=args, sync_tensorboard=True)
     main(args)
-    # wandb.finish()
+    wandb.finish()

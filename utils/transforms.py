@@ -8,24 +8,24 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import sys
 from torchvision import transforms
 import numpy as np
 from monai.transforms import (
-    CastToTyped,
     Compose,
-    CropForegroundd,
-    ScaleIntensityRanged,
-    NormalizeIntensityd,
-    RandRotate90d,
-    NormalizeIntensity,
     RandFlipd,
+    RandRotate90d,
+    RandAffined,
+    RandGridDistortiond,
     RandGaussianNoised,
     RandGaussianSmoothd,
-    RandScaleIntensityd,
-    RandZoomd,
-    SpatialCrop,
+    RandAdjustContrastd,
+    RandHistogramShiftd,
+    RandGibbsNoised,
+    RandKSpaceSpikeNoised,
+    SqueezeDimd,
+    CastToTyped,
     EnsureTyped,
-    RandCropByPosNegLabeld,
 )
 from monai.transforms.compose import MapTransform
 from monai.transforms.utils import generate_spatial_bounding_box
@@ -497,7 +497,6 @@ class ToTensor2D(object):
             'label': torch.from_numpy(label).long()
         }
 
-
 def get_transforms_2d(mode, patch_size):
     """
     patch_size: int or (H, W)
@@ -510,6 +509,371 @@ def get_transforms_2d(mode, patch_size):
         transform = transforms.Compose([ToTensor2D()])
     return transform
     
+# --------- 2D helpers ---------
+
+def random_rot_flip_2d_mms(image_1, image_2, label, label_diff):
+    """Random 90° rotation (k in [0..3]) + random flip over axis 0 or 1."""
+    k = np.random.randint(0, 4)
+    # Rotate on spatial axes (1, 2) for shape (C, H, W)
+    image_1 = np.rot90(image_1, k, axes=(1, 2))
+    image_2 = np.rot90(image_2, k, axes=(1, 2))
+    label = np.rot90(label, k)
+    label_diff = np.rot90(label_diff, k)
+
+    axis = np.random.randint(1, 3)  # 1 = H axis, 2 = W axis for (C, H, W)
+    image_1 = np.flip(image_1, axis=axis).copy()
+    image_2 = np.flip(image_2, axis=axis).copy()
+    label = np.flip(label, axis=axis-1).copy()  # axis-1 because label is (H, W)
+    label_diff = np.flip(label_diff, axis=axis-1).copy()
+    return image_1, image_2, label, label_diff
+
+
+def random_rotate_2d_mms(image_1, image_2, label, label_diff):
+    """Small arbitrary-angle rotation without changing output shape."""
+    angle = np.random.randint(-20, 20)
+    # Rotate each channel separately for multi-channel images
+    image_1 = np.stack([ndimage.rotate(image_1[c], angle, order=0, reshape=False) 
+                        for c in range(image_1.shape[0])], axis=0)
+    image_2 = np.stack([ndimage.rotate(image_2[c], angle, order=0, reshape=False) 
+                        for c in range(image_2.shape[0])], axis=0)
+    label = ndimage.rotate(label, angle, order=0, reshape=False)
+    label_diff = ndimage.rotate(label_diff, angle, order=0, reshape=False)
+    return image_1, image_2, label, label_diff
+
+
+class RandomRotFlip2D_mms(object):
+    """Random 90° rot + flip for 2D arrays."""
+    def __call__(self, sample):
+        image_1, image_2, label, label_diff = (
+            sample['image_1'], sample['image_2'], 
+            sample['label'], sample['label_diff']
+        )
+        image_1, image_2, label, label_diff = random_rot_flip_2d_mms(
+            image_1, image_2, label, label_diff
+        )
+
+        return {
+            'image_1': image_1, 
+            'image_2': image_2, 
+            'label': label, 
+            'label_diff': label_diff
+        }
+
+
+class RandomRot2D_mms(object):
+    """Random small rotation for 2D arrays."""
+    def __call__(self, sample):
+        image_1, image_2, label, label_diff = (
+            sample['image_1'], sample['image_2'], 
+            sample['label'], sample['label_diff']
+        )
+        image_1, image_2, label, label_diff = random_rotate_2d_mms(
+            image_1, image_2, label, label_diff
+        )
+
+        return {
+            'image_1': image_1, 
+            'image_2': image_2, 
+            'label': label, 
+            'label_diff': label_diff
+        }
+
+
+class ToTensor2D_mms(object):
+    """Convert ndarrays in sample to Tensors. Images already (C, H, W), labels (H, W)."""
+    def __call__(self, sample):
+        image_1, image_2, label, label_diff = (
+            sample['image_1'], sample['image_2'], 
+            sample['label'], sample['label_diff']
+        )
+        # Images are already (C, H, W), just ensure float32
+        image_1 = image_1.astype(np.float32)
+        image_2 = image_2.astype(np.float32)
+        label = label.astype(np.int64)
+        label_diff = label_diff.astype(np.int64)
+        return {
+            'image_1': torch.from_numpy(image_1),
+            'image_2': torch.from_numpy(image_2),
+            'label': torch.from_numpy(label).long(),
+            'label_diff': torch.from_numpy(label_diff).long()
+        }
+
+
+class WeightCrop2D_mms(object):
+    """
+    Random crop centered around a random positive label pixel (if any), else random crop.
+    Prioritizes label_diff lesions if present, otherwise falls back to label.
+    Pads with zeros if needed.
+
+    Args:
+        output_size (int or tuple): Desired (H, W). If int, makes a square patch.
+    """
+    def __init__(self, output_size):
+        if isinstance(output_size, int):
+            self.output_size = (output_size, output_size)
+        else:
+            assert len(output_size) == 2, "output_size must be (H, W) for 2D"
+            self.output_size = tuple(int(x) for x in output_size)
+
+    def __call__(self, sample):
+        image, label, label_diff = (
+            sample['image'], sample['label_1'], sample['label_2']
+        )
+        C, H, W = image.shape
+        assert C == 4, f"expected 4 channels, got {C}"
+        image_1, image_2 = np.split(image, 2, axis=0)
+        out_h, out_w = self.output_size
+
+        # Get spatial dimensions (images are (C, H, W))
+        C1, H, W = image_1.shape
+        
+        # Pad if needed
+        if H <= out_h or W <= out_w:
+            ph = max((out_h - H) // 2 + 3, 0)
+            pw = max((out_w - W) // 2 + 3, 0)
+            # Pad: (C, H, W) -> pad only H and W dimensions
+            pad = ((0, 0), (ph, ph), (pw, pw))  # No padding on channel axis
+            image_1 = np.pad(image_1, pad, mode='constant', constant_values=0)
+            image_2 = np.pad(image_2, pad, mode='constant', constant_values=0)
+            # Labels are (H, W)
+            label_pad = ((ph, ph), (pw, pw))
+            label = np.pad(label, label_pad, mode='constant', constant_values=0)
+            label_diff = np.pad(label_diff, label_pad, mode='constant', constant_values=0)
+            H, W = label.shape  # update after padding
+
+        # Choose crop - prioritize label_diff, then label, then random
+        if label_diff.sum() > 0:
+            # Crop around label_diff lesions (highest priority)
+            ys, xs = np.nonzero(label_diff)
+            idx = np.random.randint(0, len(xs))
+            cy, cx = ys[idx], xs[idx]
+
+            # jitter around half-size to avoid always perfectly centered crops
+            h_half = np.random.randint(-30, 30) + out_h // 2
+            w_half = np.random.randint(-30, 30) + out_w // 2
+
+            miny = max(cy - h_half, 0)
+            minx = max(cx - w_half, 0)
+            maxy = miny + out_h
+            maxx = minx + out_w
+
+            if maxy > H or maxx > W:
+                maxy = min(maxy, H)
+                maxx = min(maxx, W)
+                miny = max(0, maxy - out_h)
+                minx = max(0, maxx - out_w)
+        elif label.sum() > 0:
+            # Fall back to label lesions if label_diff is empty
+            ys, xs = np.nonzero(label)
+            idx = np.random.randint(0, len(xs))
+            cy, cx = ys[idx], xs[idx]
+
+            # jitter around half-size to avoid always perfectly centered crops
+            h_half = np.random.randint(-30, 30) + out_h // 2
+            w_half = np.random.randint(-30, 30) + out_w // 2
+
+            miny = max(cy - h_half, 0)
+            minx = max(cx - w_half, 0)
+            maxy = miny + out_h
+            maxx = minx + out_w
+
+            if maxy > H or maxx > W:
+                maxy = min(maxy, H)
+                maxx = min(maxx, W)
+                miny = max(0, maxy - out_h)
+                minx = max(0, maxx - out_w)
+        else:
+            # random crop anywhere if both labels are empty
+            miny = np.random.randint(0, H - out_h + 1)
+            minx = np.random.randint(0, W - out_w + 1)
+            maxy = miny + out_h
+            maxx = minx + out_w
+
+        # Apply crop: images (C, H, W), labels (H, W)
+        image_1_c = image_1[:, miny:maxy, minx:maxx]
+        image_2_c = image_2[:, miny:maxy, minx:maxx]
+        label_c = label[miny:maxy, minx:maxx]
+        label_diff_c = label_diff[miny:maxy, minx:maxx]
+
+        assert label_c.shape == (out_h, out_w), f"Got {label_c.shape}, expected {(out_h, out_w)}"
+
+        return {
+            'image_1': image_1_c, 
+            'image_2': image_2_c, 
+            'label': label_c, 
+            'label_diff': label_diff_c
+        }
+
+
+def get_monai_transforms(mode: str):
+    """
+    MONAI transforms for longitudinal multi-modal brain MRI segmentation.
+    Compatible with older MONAI versions (without channel_wise parameter).
+    
+    Assumes input is pre-normalized per-modality before concatenation.
+    Input shape: [2 timepoints, 2 modalities, H, W] or [num_channels, H, W]
+    
+    Args:
+        mode: One of 'train', 'val', or 'test'
+    
+    Returns:
+        Composed MONAI transforms
+    """
+    if mode == "train":
+        t = [
+            # ===== SPATIAL TRANSFORMS (applied uniformly to all channels) =====
+            RandFlipd(
+                keys=["image", "label_1", "label_2"],
+                spatial_axis=0,
+                prob=0.5
+            ),
+            RandFlipd(
+                keys=["image", "label_1", "label_2"],
+                spatial_axis=1,
+                prob=0.5
+            ),
+            RandRotate90d(
+                keys=["image", "label_1", "label_2"],
+                prob=0.5,
+                max_k=3
+            ),
+            
+            # Affine transformations (rotation + scaling)
+            RandAffined(
+                keys=["image", "label_1", "label_2"],
+                prob=0.3,
+                rotate_range=(np.pi / 12, np.pi / 12),  # ±15 degrees
+                scale_range=(0.1, 0.1),  # ±10% scaling
+                mode=["bilinear", "nearest", "nearest"],
+                padding_mode="border"
+            ),
+            
+            # Elastic deformation
+            RandGridDistortiond(
+                keys=["image", "label_1", "label_2"],
+                prob=0.3,
+                distort_limit=(-0.03, 0.03),
+                mode=["bilinear", "nearest", "nearest"],
+                padding_mode="border"
+            ),
+            
+            # ===== INTENSITY TRANSFORMS (applied to all channels) =====
+            # Note: Without channel_wise, these apply the SAME transform to all channels
+            # This is acceptable for multi-modal data that's already normalized
+            RandGaussianNoised(
+                keys=["image"],
+                std=0.05,
+                prob=0.3
+            ),
+            
+            RandGaussianSmoothd(
+                keys=["image"],
+                sigma_x=(0.5, 1.5),
+                sigma_y=(0.5, 1.5),
+                prob=0.3
+            ),
+            
+            RandAdjustContrastd(
+                keys=["image"],
+                prob=0.3,
+                gamma=(0.7, 1.3)
+            ),
+            
+            RandHistogramShiftd(
+                keys=["image"],
+                prob=0.2,
+                num_control_points=5
+            ),
+            
+            # ===== MRI-SPECIFIC ARTIFACTS =====
+            RandGibbsNoised(
+                keys=["image"],
+                prob=0.2,
+                alpha=(0.0, 0.1)
+            ),
+            
+            RandKSpaceSpikeNoised(
+                keys=["image"],
+                prob=0.2,
+                intensity_range=(5, 15)
+            ),
+            
+            # ===== FINAL CLEANUP =====
+            SqueezeDimd(keys=["label_1", "label_2"], dim=0),
+            
+            # Keep arrays as numpy for custom WeightCrop & ToTensor
+            CastToTyped(
+                keys=["image", "label_1", "label_2"],
+                dtype=(np.float32, np.float32, np.float32)
+            ),
+            EnsureTyped(
+                keys=["image", "label_1", "label_2"],
+                data_type="numpy"
+            ),
+        ]
+    
+    else:
+        t = [
+            SqueezeDimd(keys=["label_1", "label_2"], dim=0),
+            CastToTyped(
+                keys=["image", "label_1", "label_2"],
+                dtype=(np.float32, np.float32, np.float32)
+            ),
+            EnsureTyped(
+                keys=["image", "label_1", "label_2"],
+                data_type="numpy"
+            ),
+        ]
+    
+    return Compose(t)
+
+# 2) Adapter to apply MONAI dict transforms inside your pipeline
+class ApplyMonai2D_A:
+    def __init__(self, mode: str):
+        self.tfm = get_monai_transforms(mode)
+
+    def __call__(self, sample):
+        if isinstance(sample, dict):
+            return self.tfm(sample)
+        else:
+            raise ValueError(f"Unexpected sample structure for ApplyMonai2D_A: len={len(sample)}")
+
+class RestructureSample2D_mms:
+    """Restructure MONAI dict output to your expected sample dict."""
+    def __call__(self, sample):
+        image = sample['image']  # (C, H, W)
+        label_1 = sample.get('label_1', None)  # (H, W) or None
+        label_2 = sample.get('label_2', None)  # (H, W) or None
+
+        image_1, image_2 = np.split(image, 2, axis=0)  # split channels
+        out = {'image_1': image_1, 'image_2': image_2, 'label': label_1, 'label_diff': label_2}
+    
+        return out
+
+# 3) A: only MONAI -> WeightCrop -> ToTensor (no other custom augs)
+def get_transforms_mms_2d(mode, patch_size):
+    """
+    patch_size: int or (H, W)
+    """
+    if mode == "train":
+        transform = transforms.Compose([
+            ApplyMonai2D_A(mode="train"),
+            WeightCrop2D_mms(patch_size),  # keep your custom weight crop
+            ToTensor2D_mms(),              # tensorize if your pipeline expects tensors next
+        ])
+    elif mode == "val":
+        transform = transforms.Compose([
+            ApplyMonai2D_A(mode="val"),
+            RestructureSample2D_mms(),
+            ToTensor2D_mms(),
+        ])
+    else:  # test/infer
+        transform = transforms.Compose([
+            ApplyMonai2D_A(mode="test"),
+            RestructureSample2D_mms(),
+            ToTensor2D_mms(),
+        ])
+    return transform
 
 
 def resample_image(image, shape, anisotrophy_flag):

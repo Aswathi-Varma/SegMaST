@@ -455,18 +455,20 @@ def retrieve_filtered_data_dir_paths(root_dir, phase, data_dir_paths, non_zero_d
 
     else:
         
-        if phase == 'train':
-            ratio = 2
-        else:
-            ratio = 2
+        ratio = 2
 
         non_zero_pairs, additional_pairs = balance_non_zero_pairs(
                 phase, data_dir_paths, non_zero_diff_slices, additional_slices, ratio)
 
         data_dir_paths_final = non_zero_pairs + additional_pairs
-
-        print("Length data_dir_paths before filtering:", len(data_dir_paths_final))
-        print("Length data_dir_paths after filtering:", len(data_dir_paths_final))
+        
+        if phase == 'val':            
+            # Calculate number of samples to retain (75%)
+            num_samples = len(data_dir_paths_final)
+            num_to_retain = int(num_samples * 0.75)
+            
+            # Randomly sample 75% of the data
+            data_dir_paths_final = random.sample(data_dir_paths_final, num_to_retain)
 
         pickle.dump(data_dir_paths_final, open(data_dir_path, 'wb'))
         pickle.dump(non_zero_pairs, open(non_zero_diff_slices_path, 'wb'))

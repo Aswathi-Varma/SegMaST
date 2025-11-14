@@ -55,6 +55,25 @@ def var_all_case_coact(model, loader, num_classes, patch_size=(112, 112, 80), st
     avg_dice = total_dice / len(loader)
     return avg_dice
 
+def var_all_case_mms(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
+
+    total_dice = 0.0
+    for batch in loader:
+        images, label, label_diff = batch
+        image_1, image_2 = images.squeeze(0).unbind(dim=0)
+        label = torch.argmax(label, dim=1).squeeze(0).numpy()
+        label_diff = torch.argmax(label_diff, dim=1).squeeze(0).numpy()
+
+        prediction, _, prediction_diff, _ = test_single_case_mms(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=num_classes)
+                
+        if np.sum(prediction_diff)==0:
+            dice = 0
+        else:
+            dice = metric.binary.dc(prediction_diff, label_diff)
+            total_dice += dice
+    avg_dice = total_dice / len(loader)
+    return avg_dice
+
 def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
 
     total_dice = 0.0
@@ -217,7 +236,65 @@ def test_single_case_coact(model, image_1, image_2, stride_xy, stride_z, patch_s
 
     return label_map_1, label_map_2, label_map_sub, score_map_1, score_map_2, score_map_sub
 
-def test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=1):
+def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size, num_classes=1):
+    w, h = image_1.shape
+    # if the size of image is less than patch_size, then padding it
+    add_pad = False
+    if w < patch_size[0]:
+        w_pad = patch_size[0]-w
+        add_pad = True
+    else:
+        w_pad = 0
+    if h < patch_size[1]:
+        h_pad = patch_size[1]-h
+        add_pad = True
+    else:
+        h_pad = 0
+
+    wl_pad, wr_pad = w_pad//2,w_pad-w_pad//2
+    hl_pad, hr_pad = h_pad//2,h_pad-h_pad//2
+
+    if add_pad:
+        pad_dims = (hl_pad, hr_pad, wl_pad, wr_pad)
+        image_1 = F.pad(image_1, pad_dims, "constant", 0)
+        image_2 = F.pad(image_2, pad_dims, "constant", 0)
+    ww, hh = image_1.shape
+
+    sx = math.ceil((ww - patch_size[0]) / stride_x) + 1
+    sy = math.ceil((hh - patch_size[1]) / stride_y) + 1
+
+    # print("{}, {}, {}".format(sx, sy, sz))
+    score_map = torch.zeros((num_classes, ) + image_1.shape, dtype=torch.float32)
+    cnt = torch.zeros(image_1.shape, dtype=torch.float32)
+
+    for x in range(0, sx):
+        xs = min(stride_x*x, ww-patch_size[0])
+        for y in range(0, sy):
+                ys = min(stride_y * y,hh-patch_size[1])
+                test_patch_1 = image_1[xs:xs+patch_size[0], ys:ys+patch_size[1]]
+                test_patch_1 = test_patch_1.unsqueeze(0).unsqueeze(0).float()
+                test_patch_2 = image_2[xs:xs+patch_size[0], ys:ys+patch_size[1]]
+                test_patch_2 = test_patch_2.unsqueeze(0).unsqueeze(0).float()
+                test_patch = torch.cat([test_patch_1, test_patch_2], dim=1)
+
+                with torch.no_grad():
+                    y = model(test_patch)
+                    y = F.softmax(y, dim=1)
+                y = y.cpu().data.numpy()
+                y = y[0,1,:,:]
+                score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] \
+                  = score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1]] + y
+                cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] \
+                  = cnt[xs:xs+patch_size[0], ys:ys+patch_size[1]] + 1
+
+    score_map = score_map/cnt.unsqueeze(0)
+    label_map = (score_map[0]>0.5).to(torch.uint8)
+    if add_pad:
+        label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h]
+        score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h]
+    return label_map, score_map
+
+def test_single_case_mms(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=1):
     w, h, d = image_1.shape
     # if the size of image is less than patch_size, then padding it
     add_pad = False
@@ -250,6 +327,8 @@ def test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_siz
     # print("{}, {}, {}".format(sx, sy, sz))
     score_map = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
     cnt = np.zeros(image_1.shape).astype(np.float32)
+    score_map_diff = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
+    cnt_diff = np.zeros(image_1.shape).astype(np.float32)
 
     for x in range(0, sx):
         xs = min(stride_xy*x, ww-patch_size[0])
@@ -266,24 +345,35 @@ def test_single_case_all(model, image_1, image_2, stride_xy, stride_z, patch_siz
                 test_patch = torch.cat([test_patch_1, test_patch_2], dim=1)
 
                 with torch.no_grad():
-                    y = model(test_patch)
+                    y, y_diff = model(test_patch)
                     y = F.softmax(y, dim=1)
+                    y_diff = F.softmax(y_diff, dim=1)
                 y = y.cpu().data.numpy()
+                y_diff = y_diff.cpu().data.numpy()
                 y = y[0,1,:,:,:]
+                y_diff = y_diff[0,1,:,:,:]
                 score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
                   = score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + y
                 cnt[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
                   = cnt[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + 1
+                score_map_diff[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
+                  = score_map_diff[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + y_diff
+                cnt_diff[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
+                  = cnt_diff[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + 1
 
     # log_predictions_to_wandb(test_patch_1.cpu().numpy(), test_patch_2.cpu().numpy())
 
     score_map = score_map/np.expand_dims(cnt,axis=0)
     label_map = (score_map[0]>0.5).astype(np.uint8)
+    
+    score_map_diff = score_map_diff/np.expand_dims(cnt_diff,axis=0)
+    label_map_diff = (score_map_diff[0]>0.5).astype(np.uint8)
     if add_pad:
         label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
         score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-    return label_map, score_map
-
+        label_map_diff = label_map_diff[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
+        score_map_diff = score_map_diff[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
+    return label_map, score_map, label_map_diff, score_map, score_map_diff
 
 
 def calculate_metric_percase(pred, gt):
