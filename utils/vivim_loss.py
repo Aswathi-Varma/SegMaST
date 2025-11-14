@@ -7,6 +7,84 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+class CustomDiceFocalLoss3D(nn.Module):
+    """
+    Dual-head Dice-Focal loss for 3D segmentation, with num_zero sampling on the diff head.
+    
+    - Head 1: baseline mask        -> loss_base
+    - Head 2: progression (diff)   -> loss_diff (with num_zero logic)
+
+    This allows training with datasets containing many zero-progression samples.
+    """
+    def __init__(self, include_background=True, softmax=True, reduction='none',
+                 device='cuda:0', num_zero=2):
+        super().__init__()
+        self.device = device
+        self.num_zero = num_zero
+
+        self.dice_loss = DiceFocalLoss(
+            include_background=include_background,
+            softmax=softmax,
+            reduction=reduction,
+            to_onehot_y=False,
+            batch=False,
+            lambda_dice=1.0,
+            lambda_focal=0.5,
+            gamma=2.0,
+            smooth_nr=0.0,
+            smooth_dr=1e-5,
+        ).to(device)
+
+    def forward(self, output_base, output_diff, target_base, target_diff):
+        """
+        output_base / target_base: [B, C, D, H, W]
+        output_diff / target_diff: [B, C, D, H, W]
+        """
+
+        # -------------------------
+        # Base head loss
+        # -------------------------
+        loss_base = self.dice_loss(output_base, target_base)
+        if loss_base.ndim > 1:
+            loss_base = loss_base.mean(dim=1)  # [B]
+
+        # -------------------------
+        # Diff head loss (with empty-mask logic)
+        # -------------------------
+        loss_diff = self.dice_loss(output_diff, target_diff)
+        if loss_diff.ndim > 1:
+            loss_diff = loss_diff.mean(dim=1)  # [B]
+
+        # Detect samples with foreground in target_diff
+        # Assumes channel 0 = background
+        has_fg = (target_diff[:, 1:].sum(dim=(1, 2, 3, 4)) > 0)  # [B]
+
+        loss_nonzero = loss_diff[has_fg]
+        loss_zero    = loss_diff[~has_fg]
+
+        # Keep up to K zero-progression samples
+        if loss_zero.numel() > 0:
+            k = min(self.num_zero, loss_zero.shape[0])
+            idx = torch.randperm(loss_zero.shape[0], device=loss_diff.device)[:k]
+            loss_zero = loss_zero[idx]
+
+        # Merge losses
+        if loss_nonzero.numel() and loss_zero.numel():
+            loss_diff_final = torch.cat([loss_nonzero, loss_zero], dim=0).mean()
+        elif loss_nonzero.numel():
+            loss_diff_final = loss_nonzero.mean()
+        elif loss_zero.numel():
+            loss_diff_final = loss_zero.mean()
+        else:
+            loss_diff_final = loss_diff.mean()  # fallback
+
+        # -------------------------
+        # Total loss
+        # -------------------------
+        total = loss_base.mean() + loss_diff_final
+
+        return total, loss_base.mean(), loss_diff_final
+
 
 class CustomDiceLoss3D(nn.Module):
     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0'):

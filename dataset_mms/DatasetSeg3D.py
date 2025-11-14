@@ -16,8 +16,9 @@ class DatasetSeg(Dataset):
         self.dim = dim
         self.phase = phase
 
-        self.data_dir_paths = retrieve_data_dir_paths_3D(data_dir, datalist, phase, self.preprocess, self.mode, view)
-
+        self.data_dir_paths, self.data_dir_zero_paths, self.data_dir_nonzero_paths = retrieve_data_dir_paths_3D(
+            data_dir, datalist, phase, self.preprocess, self.mode, view
+        )
     def __len__(self):
         return len(self.data_dir_paths)
 
@@ -44,6 +45,7 @@ class DatasetSeg(Dataset):
                 # Load longitudinal 3D images and labels across timepoints
                 for tp_idx, tp_path in enumerate(self.data_dir_paths[idx]):
                     img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
+                    img = self._normalize_data(img)
                     
                     if tp_idx == 0:  # First timepoint
                         lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64)
@@ -56,18 +58,21 @@ class DatasetSeg(Dataset):
                 x = torch.cat(x, dim=0).to(torch.float32)
         else:
                 raise ValueError("Invalid mode")
-        lbl = torch.nn.functional.one_hot(lbl, num_classes=2).permute(3, 0, 1, 2).float()
-        lbl_diff = torch.nn.functional.one_hot(lbl_diff, num_classes=2).permute(3, 0, 1, 2).float()
+
+        sample = {"image": x.unsqueeze(0), "label": lbl.unsqueeze(0), "label_diff": lbl_diff.unsqueeze(0)}
+        
         # Apply optional transformations
         if self.transforms is not None:
-            transformed = self.transforms({"image": x, "label_1": lbl, "label_2": lbl_diff})
-            x, lbl, lbl_diff = transformed["image"], transformed["label_1"], transformed["label_2"]
+            sample = self.transforms(sample)
+            
+        img0 = sample["image_1"]
+        img1 = sample["image_2"]
+        x = torch.cat([img0, img1], dim=0)  # (2C, H, W, D)
+        
+        label = F.one_hot(sample["label"], num_classes=2).permute(3, 0, 1, 2).contiguous().float()
+        label_diff = F.one_hot(sample["label_diff"], num_classes=2).permute(3, 0, 1, 2).contiguous().float()
 
-        # Normalize data and return
-        x = self._normalize_data(x.clone())
-
-        return x, lbl, lbl_diff
-
+        return x, label, label_diff
 
 
 

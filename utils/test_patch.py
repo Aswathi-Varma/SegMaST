@@ -55,24 +55,101 @@ def var_all_case_coact(model, loader, num_classes, patch_size=(112, 112, 80), st
     avg_dice = total_dice / len(loader)
     return avg_dice
 
-def var_all_case_mms(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
+def var_all_case_mms(
+    model,
+    loader,
+    num_classes,
+    epoch,
+    patch_size=(80, 80, 80),
+    stride_xy=18,
+    stride_z=4,
+    device='cuda',
+    batch_size=2,
+):
+    """
+    3D evaluation over all cases with sliding-window inference.
 
+    Assumes:
+      - images: (B, 2, C, D, H, W)  or  (B, 2C, D, H, W)
+      - labels: one-hot, (B, C, D, H, W)
+      - predictions from test_single_case_mms are binary masks (D, H, W) or (1, D, H, W)
+    """
+    eps = 1e-6
     total_dice = 0.0
-    for batch in loader:
-        images, label, label_diff = batch
-        image_1, image_2 = images.squeeze(0).unbind(dim=0)
-        label = torch.argmax(label, dim=1).squeeze(0).numpy()
-        label_diff = torch.argmax(label_diff, dim=1).squeeze(0).numpy()
+    total_dice_diff = 0.0
 
-        prediction, _, prediction_diff, _ = test_single_case_mms(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=num_classes)
-                
-        if np.sum(prediction_diff)==0:
-            dice = 0
-        else:
-            dice = metric.binary.dc(prediction_diff, label_diff)
+    model = model.to(device)
+    model.eval()
+
+    with torch.no_grad():
+        for i, batch in enumerate(loader):
+            images, label, label_diff = batch
+
+            images = images.to(device)
+
+            # --------- Handle 3D input formats ---------
+            if images.ndim == 6:
+                # (B, 2, C, D, H, W), usually B=1
+                # split along time dimension
+                # squeeze batch so we unbind time dimension
+                image_1, image_2 = images.squeeze(0).unbind(dim=0)  # each: (C, D, H, W)
+
+            elif images.ndim == 5:
+                # (B, 2C, D, H, W), usually B=1
+                b, ch, D, H, W = images.shape
+                assert ch % 2 == 0, "Expected even #channels for (B, 2C, D, H, W) format"
+                c = ch // 2
+                # take first (and only) batch element
+                image_1 = images[0, :c, ...]  # (C, D, H, W)
+                image_2 = images[0, c:, ...]  # (C, D, H, W)
+
+            else:
+                raise ValueError(f"Unexpected images shape: {images.shape}")
+
+            # --------- Convert labels from one-hot to index masks ---------
+            # label: (B, C, D, H, W) -> (D, H, W)
+            label = torch.argmax(label.to(device), dim=1).squeeze(0)
+            label_diff = torch.argmax(label_diff.to(device), dim=1).squeeze(0)
+
+            # --------- Sliding-window inference in 3D ---------
+            prediction, prediction_diff, _, _ = test_single_case_mms(
+                model,
+                image_1,
+                image_2,
+                stride_xy,
+                stride_z,
+                patch_size,
+                num_classes=num_classes,
+                batch_size=batch_size,
+                separate_timepoints=False,
+            )
+
+            # prediction / prediction_diff expected as (D, H, W) or (1, D, H, W)
+            if prediction.ndim == 4:
+                prediction = prediction.squeeze(0)
+            if prediction_diff.ndim == 4:
+                prediction_diff = prediction_diff.squeeze(0)
+
+            # --------- Dice computation (3D, but same formula) ---------
+            pred_f = prediction.float()
+            gt_f = label.float()
+            inter = (pred_f * gt_f).sum()
+            denom = pred_f.sum() + gt_f.sum()
+            dice = ((2.0 * inter + eps) / (denom + eps)).item() if denom > 0 else 0.0
+
+            pred_diff_f = prediction_diff.float()
+            gt_diff_f = label_diff.float()
+            inter_diff = (pred_diff_f * gt_diff_f).sum()
+            denom_diff = pred_diff_f.sum() + gt_diff_f.sum()
+            dice_diff = ((2.0 * inter_diff + eps) / (denom_diff + eps)).item() if denom_diff > 0 else 0.0
+
             total_dice += dice
+            total_dice_diff += dice_diff
+
     avg_dice = total_dice / len(loader)
-    return avg_dice
+    avg_dice_diff = total_dice_diff / len(loader)
+    return avg_dice, avg_dice_diff
+
 
 def var_all_case(model, loader, num_classes, patch_size=(112, 112, 80), stride_xy=18, stride_z=4, device='cuda'):
 

@@ -32,7 +32,7 @@ import torchvision.transforms as T
 import utils.lr_decay as lrd
 from utils.test_patch_2d import test_single_case_mms
 import pandas as pd
-sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer.log", "w")
+sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer_80.log", "w")
 
 def normalize_slice(slice_np):
     min_val = slice_np.min()
@@ -93,7 +93,7 @@ def get_args_parser():
         help="Name of model to train",
     )
     parser.add_argument(
-        "--patch_size", default=128, type=int, help="Patch size for aug"
+        "--patch_size", default=80, type=int, help="Patch size for aug"
     )
     parser.add_argument("--k_folds", default=5, type=int, help="number of folds")
     parser.add_argument("--image_dim", default="2", type=int, help="Image dimension")
@@ -174,12 +174,12 @@ def get_args_parser():
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer_80",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segformer_80",
         help="path where to save",
     )
     parser.add_argument(
@@ -981,7 +981,7 @@ def main(args):
 
     # K-Fold Cross-Validation
     for fold in range(args.k_folds):
-        wandb.init(project="seg-ms", name=f"segformer_{fold}", group="tum", config=args, sync_tensorboard=True)
+        wandb.init(project="test", name=f"segformer_80_{fold}", group="tum", config=args, sync_tensorboard=True)
         print(f"Starting fold {fold + 1}/{args.k_folds}")
 
         # Load train, val, and test indices for the current fold

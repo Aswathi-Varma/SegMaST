@@ -141,6 +141,256 @@ class MS(Dataset):
             sample = self.transform(sample)
         return sample
 
+# --------- 3D helpers ---------
+def random_rot_flip_mms(image_1, image_2, label):
+    k = np.random.randint(0, 4)
+    image_1 = np.rot90(image_1, k)
+    image_2 = np.rot90(image_2, k)
+    label = np.rot90(label, k)
+    axis = np.random.randint(0, 2)
+    image_1 = np.flip(image_1, axis=axis).copy()
+    image_2 = np.flip(image_2, axis=axis).copy()
+    label = np.flip(label, axis=axis).copy()
+    return image_1, image_2, label
+
+def random_rotate_mms(image_1, image_2, label):
+    angle = np.random.randint(-20, 20)
+    image_1 = ndimage.rotate(image_1, angle, order=0, reshape=False)
+    image_2 = ndimage.rotate(image_2, angle, order=0, reshape=False)
+    label = ndimage.rotate(label, angle, order=0, reshape=False)
+    return image_1, image_2, label
+ 
+def get_monai_transforms_3d(mode: str):
+    """
+    MONAI transforms for longitudinal multi-modal brain MRI segmentation (3D).
+    
+    Assumes input is pre-normalized per-modality before concatenation.
+    Input shape: [2 timepoints, 2 modalities, H, W, D] -> (C=4, H, W, D)
+    
+    Args:
+        mode: 'train', 'val', or 'test'
+    """
+    if mode == "train":
+        t = [
+            # ===== SPATIAL TRANSFORMS (3D) =====
+            RandFlipd(
+                keys=["image", "label_1", "label_2"],
+                spatial_axis=[0, 1, 2],   # random axis among H,W,D
+                prob=0.5
+            ),
+            RandRotate90d(
+                keys=["image", "label_1", "label_2"],
+                prob=0.5,
+                max_k=3,                  # 0..3 * 90°
+            ),
+
+            # 3D affine (rotation + scaling)
+            RandAffined(
+                keys=["image", "label_1", "label_2"],
+                prob=0.3,
+                rotate_range=(np.pi/12, np.pi/12, np.pi/12),  # ±15° about each axis
+                scale_range=(0.1, 0.1, 0.1),                  # ±10% scaling
+                mode=["trilinear", "nearest", "nearest"],
+                padding_mode="border"
+            ),
+
+            # 3D elastic / grid distortion
+            RandGridDistortiond(
+                keys=["image", "label_1", "label_2"],
+                prob=0.3,
+                distort_limit=(-0.03, 0.03),
+                mode=["trilinear", "nearest", "nearest"],
+                padding_mode="border"
+            ),
+
+            # ===== INTENSITY TRANSFORMS (all channels jointly) =====
+            RandGaussianNoised(
+                keys=["image"],
+                std=0.05,
+                prob=0.3
+            ),
+            RandGaussianSmoothd(
+                keys=["image"],
+                sigma_x=(0.5, 1.5),
+                sigma_y=(0.5, 1.5),
+                sigma_z=(0.5, 1.5),
+                prob=0.3
+            ),
+            RandAdjustContrastd(
+                keys=["image"],
+                prob=0.3,
+                gamma=(0.7, 1.3)
+            ),
+            RandHistogramShiftd(
+                keys=["image"],
+                prob=0.2,
+                num_control_points=5
+            ),
+
+            # ===== MRI-SPECIFIC ARTIFACTS =====
+            RandGibbsNoised(
+                keys=["image"],
+                prob=0.2,
+                alpha=(0.0, 0.1)
+            ),
+            RandKSpaceSpikeNoised(
+                keys=["image"],
+                prob=0.2,
+                intensity_range=(5, 15)
+            ),
+
+            # ===== FINAL CLEANUP =====
+            # labels likely (1, H, W, D) before this -> squeeze channel
+            SqueezeDimd(keys=["label_1", "label_2"], dim=0),
+
+            CastToTyped(
+                keys=["image", "label_1", "label_2"],
+                dtype=(np.float32, np.float32, np.float32)
+            ),
+            EnsureTyped(
+                keys=["image", "label_1", "label_2"],
+                data_type="numpy"
+            ),
+        ]
+    else:
+        t = [
+            SqueezeDimd(keys=["label_1", "label_2"], dim=0),
+            CastToTyped(
+                keys=["image", "label_1", "label_2"],
+                dtype=(np.float32, np.float32, np.float32)
+            ),
+            EnsureTyped(
+                keys=["image", "label_1", "label_2"],
+                data_type="numpy"
+            ),
+        ]
+
+    return Compose(t)
+
+
+class WeightCrop_mms(object):
+    """
+    Crop randomly the image in a sample
+    Args:
+    output_size (int): Desired output size
+    """
+
+    def __init__(self, output_size):
+        self.output_size = output_size
+
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+
+        # pad the sample if necessary
+        if label.shape[0] <= self.output_size[0] or label.shape[1] <= self.output_size[1] or label.shape[2] <= self.output_size[2]:
+            pw = max((self.output_size[0] - label.shape[0]) // 2 + 3, 0)
+            ph = max((self.output_size[1] - label.shape[1]) // 2 + 3, 0)
+            pd = max((self.output_size[2] - label.shape[2]) // 2 + 3, 0)
+            image_1 = np.pad(image_1, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+            image_2 = np.pad(image_2, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+            label = np.pad(label, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+
+        (w, h, d) = image_1.shape
+        if label.sum() > 0:
+            mask = np.nonzero(label)
+            num_label_pixel = mask[0].shape[0]
+            center_index =np.random.randint(0, num_label_pixel-1)
+            center_x, center_y, center_z = mask[0][center_index], mask[1][center_index], mask[2][center_index]
+            w1 = np.random.randint(-10, 10)+self.output_size[0]//2
+            h1 = np.random.randint(-10, 10)+self.output_size[1]//2
+            d1 = np.random.randint(-10, 10)+self.output_size[2]//2
+            lefttop_x, lefttop_y, lefttop_z = center_x-w1, center_y-h1, center_z-d1
+            minx = max(lefttop_x, 0)
+            miny = max(lefttop_y, 0)
+            minz = max(lefttop_z, 0)
+            maxx = minx +  self.output_size[0]
+            maxy = miny +  self.output_size[1]
+            maxz = minz +  self.output_size[2]
+            if maxx>= w or maxy >= h or maxz >=d:
+                maxx = min(maxx, w-1)
+                maxy = min(maxy, h-1)
+                maxz = min(maxz, d-1)
+                minx = maxx - self.output_size[0]
+                miny = maxy - self.output_size[1]
+                minz = maxz - self.output_size[2]
+            label = label[minx:maxx, miny:maxy, minz:maxz]
+            image_1 = image_1[minx:maxx, miny:maxy, minz:maxz]
+            image_2 = image_2[minx:maxx, miny:maxy, minz:maxz]
+            assert(label.shape == self.output_size)
+        else:
+            w1 = np.random.randint(0, w - self.output_size[0])
+            h1 = np.random.randint(0, h - self.output_size[1])
+            d1 = np.random.randint(0, d - self.output_size[2])
+
+            label = label[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            image_1 = image_1[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            image_2 = image_2[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
+            assert(label.shape == self.output_size)
+
+        return {'image_1': image_1, 'image_2': image_2, 'label': label}
+
+class ToTensor_mms(object):
+    """Convert ndarrays in sample to Tensors."""
+
+    def __call__(self, sample):
+        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image_1 = image_1.reshape(1, image_1.shape[0], image_1.shape[1], image_1.shape[2]).astype(np.float32)
+        image_2 = image_2.reshape(1, image_2.shape[0], image_2.shape[1], image_2.shape[2]).astype(np.float32)
+
+        return {'image_1': torch.from_numpy(image_1), 'image_2': torch.from_numpy(image_2), 'label': torch.from_numpy(label).long()}
+
+class ApplyMonai_A:
+    def __init__(self, mode: str):
+        self.tfm = get_monai_transforms_3d(mode)
+
+    def __call__(self, sample):
+        if isinstance(sample, dict):
+            return self.tfm(sample)
+        else:
+            raise ValueError(f"Unexpected sample structure for ApplyMonai3D_A: type={type(sample)}")
+
+
+class RestructureSample_mms:
+    """
+    Restructure MONAI dict output to:
+        image_1: (2, H, W, D)
+        image_2: (2, H, W, D)
+        label: (H, W, D)
+        label_diff: (H, W, D)
+    """
+    def __call__(self, sample):
+        image = sample['image']              # (C=4, H, W, D)
+        label_1 = sample.get('label_1', None)  # (H, W, D) or None
+        label_2 = sample.get('label_2', None)  # (H, W, D) or None
+
+        image_1, image_2 = np.split(image, 2, axis=0)
+        out = {
+            'image_1': image_1,
+            'image_2': image_2,
+            'label': label_1,
+            'label_diff': label_2
+        }
+        return out
+
+
+def get_transforms_mms(mode, patch_size):
+    """
+    patch_size: int or (H, W, D)
+    """
+    if mode == "train":
+        transform = transforms.Compose([
+            ApplyMonai_A(mode="train"),
+            WeightCrop_mms(patch_size),
+            ToTensor_mms(),
+        ])
+    else:  # "test"
+        transform = transforms.Compose([
+            ApplyMonai_A(mode="test"),
+            RestructureSample_mms(),
+            ToTensor_mms(),
+        ])
+    return transform
+
 class WeightCrop(object):
     """
     Crop randomly the image in a sample
@@ -285,7 +535,6 @@ def grouper(iterable, n):
     # grouper('ABCDEFG', 3) --> ABC DEF"
     args = [iter(iterable)] * n
     return zip(*args)
-
 
 def get_transforms_coact(mode, patch_size=None):
     if mode == "train":

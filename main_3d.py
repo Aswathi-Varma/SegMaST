@@ -23,7 +23,7 @@ from utils.vivim_loss import CustomDiceLoss3D
 from utils.metrics import LesionF1ScoreCalculator, EvalDiceScore, EvalPPV, EvalVolumeDifference, EvalLFPR, EvalLTPR
 from utils.processing import postprocessing
 from monai.metrics import DiceMetric
-from model.DualHeadDynUNet import DualHeadDynUNet
+from model.DynUNet import DynUNet
 from einops import rearrange
 from monai.inferers import sliding_window_inference
 from monai.losses import DiceFocalLoss
@@ -318,7 +318,7 @@ def get_crop_size(original_size, max_dim):
 
 # Initialize new model
 def get_network_new(args):
-    # model = DualHeadDynUNet(args=args)
+    # model = DynUNet(args=args)
     model = SwinUNETR(
         img_size=(args.patch_size, args.patch_size, args.patch_size),
         in_channels=args.in_chans,
