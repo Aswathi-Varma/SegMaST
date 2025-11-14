@@ -1,0 +1,126 @@
+Starting fold 1/5
+Model size: 22.58M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 1000 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Epoch: [0]  [ 0/35]  eta: 0:04:13  lr: 0.000000  loss: 2.3646 (2.3646)  time: 7.2439  data: 6.1383  max mem: 18217
+Epoch: [0]  [20/35]  eta: 0:01:58  lr: 0.000002  loss: 2.3693 (2.3668)  time: 7.9649  data: 7.1613  max mem: 18775
+Epoch: [0]  [34/35]  eta: 0:00:07  lr: 0.000004  loss: 2.3621 (2.3625)  time: 7.7533  data: 6.9488  max mem: 18775
+Epoch: [0] Total time: 0:04:34 (7.8499 s / it)
+Averaged stats: lr: 0.000004  loss: 2.3621 (2.3625)
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Prediction shape: torch.Size([193, 229, 193]), Label shape: torch.Size([193, 229, 193])
+Prediction diff shape: torch.Size([193, 229, 193]), Label diff shape: torch.Size([193, 229, 193])
+Dice - Val: 0.002966, Dice Diff - Val: 0.000051
+saving best_dice_model @ epoch 0
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+Epoch: [1]  [ 0/35]  eta: 0:06:20  lr: 0.000004  loss: 2.3466 (2.3466)  time: 10.8792  data: 10.0621  max mem: 18775
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 974, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 851, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 413, in train_one_epoch
+    loss_scaler(
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 269, in __call__
+    self._scaler.step(optimizer)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/cuda/amp/grad_scaler.py", line 416, in step
+    retval = self._maybe_opt_step(optimizer, optimizer_state, *args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/cuda/amp/grad_scaler.py", line 314, in _maybe_opt_step
+    if not sum(v.item() for v in optimizer_state["found_inf_per_device"].values()):
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/cuda/amp/grad_scaler.py", line 314, in <genexpr>
+    if not sum(v.item() for v in optimizer_state["found_inf_per_device"].values()):
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 974, in <module>
+    main(args)

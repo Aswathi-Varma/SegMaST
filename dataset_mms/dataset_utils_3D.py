@@ -61,28 +61,30 @@ def load_preprocessed_files(root_dir, datalist, evaluate, base_path='data'):
 
     return empty_slices, non_positive_slices
 
-def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view=None):
+def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view=None, fold=None):
     all_zero_list, nonzero_list = [], []
     if preprocess:
         print('Preprocessing files...')
         all_zero_list, nonzero_list = preprocess_files_3D(data_dir, datalist, phase)
         print('Files preprocessed.')
         
-        #save all_zero_list and nonzero_list
-        if phase == 'train' or phase == 'val':
-            with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'wb') as f:
+        # save all_zero_list and nonzero_list
+        if phase in ['train', 'val']:
+            with open(os.path.join(data_dir, f'all_zero_list_{phase}_{fold}.pckl'), 'wb') as f:
                 pickle.dump(all_zero_list, f)
-            with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'wb') as f:
+            with open(os.path.join(data_dir, f'nonzero_list_{phase}_{fold}.pckl'), 'wb') as f:
                 pickle.dump(nonzero_list, f)
     
-    #load all_zero_list and nonzero_list
-    if phase == 'train' or phase == 'val':
-        with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'rb') as f:
+    # load all_zero_list and nonzero_list
+    if phase in ['train', 'val']:
+        with open(os.path.join(data_dir, f'all_zero_list_{phase}_{fold}.pckl'), 'rb') as f:
             all_zero_list = pickle.load(f)
-        with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'rb') as f:
+        with open(os.path.join(data_dir, f'nonzero_list_{phase}_{fold}.pckl'), 'rb') as f:
             nonzero_list = pickle.load(f)
 
-    data_dir_paths = retrieve_paths_longitudinal3D(get_patient_paths3D(data_dir, datalist)).items()
+    data_dir_paths = retrieve_paths_longitudinal3D(
+        get_patient_paths3D(data_dir, datalist)
+    ).items()
    
     data_dir_paths = OrderedDict(sorted(data_dir_paths))
     _data_dir_paths = []
@@ -102,7 +104,15 @@ def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view
     nonzero_patient_keys = [key for key in nonzero_patients.keys()]
 
     if mode.value == 'longitudinal':
-        for patient in patient_keys:
+        # ---- THIS PART CHANGED ----
+        if phase == 'val':
+            # for validation: keep ONLY non-zero patients
+            target_keys = nonzero_patient_keys
+        else:
+            # for train/test: keep all as before
+            target_keys = patient_keys
+
+        for patient in target_keys:
             _data_dir_paths.append(tuple(data_dir_paths[patient]))
 
         for patient in all_zero_patient_keys:
@@ -111,6 +121,7 @@ def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view
             _data_dir_nonzero_paths.append(nonzero_patients[patient])
 
     return _data_dir_paths, _data_dir_zero_paths, _data_dir_nonzero_paths
+
 
 def create_folders(data, label, timestep_path, modality=None):
 

@@ -1,0 +1,33 @@
+Starting fold 1/5
+Model size: 50.80M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 1000 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Epoch: [0]  [ 0/35]  eta: 0:04:42  lr: 0.000000  loss: 2.2946 (2.2946)  time: 8.0666  data: 6.3888  max mem: 27180
+Epoch: [0]  [20/35]  eta: 0:02:15  lr: 0.000002  loss: 2.2911 (2.2876)  time: 9.0550  data: 7.6491  max mem: 27953
+Epoch: [0]  [34/35]  eta: 0:00:09  lr: 0.000004  loss: 2.2841 (2.2830)  time: 9.4361  data: 8.0200  max mem: 27953
+Epoch: [0] Total time: 0:05:18 (9.0945 s / it)
+Averaged stats: lr: 0.000004  loss: 2.2841 (2.2830)
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 974, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 866, in main
+    dice, dice_diff = test_patch.var_all_case_mms(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+  File "/root/STLesSeg-MSSEG2/utils/test_patch.py", line 114, in var_all_case_mms
+    prediction, prediction_diff, _, _ = test_single_case_mms(
+  File "/root/STLesSeg-MSSEG2/utils/test_patch.py", line 465, in test_single_case_mms
+    patch_1 = torch.from_numpy(patch_1[None].astype(np.float32)).to(device)
+AttributeError: 'Tensor' object has no attribute 'astype'. Did you mean: 'dtype'?
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 974, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 866, in main
+    dice, dice_diff = test_patch.var_all_case_mms(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+  File "/root/STLesSeg-MSSEG2/utils/test_patch.py", line 114, in var_all_case_mms
+    prediction, prediction_diff, _, _ = test_single_case_mms(
+  File "/root/STLesSeg-MSSEG2/utils/test_patch.py", line 465, in test_single_case_mms
+    patch_1 = torch.from_numpy(patch_1[None].astype(np.float32)).to(device)
+AttributeError: 'Tensor' object has no attribute 'astype'. Did you mean: 'dtype'?

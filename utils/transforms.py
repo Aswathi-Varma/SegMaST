@@ -190,7 +190,7 @@ def get_monai_transforms_3d(mode: str):
                 prob=0.3,
                 rotate_range=(np.pi/12, np.pi/12, np.pi/12),  # ±15° about each axis
                 scale_range=(0.1, 0.1, 0.1),                  # ±10% scaling
-                mode=["trilinear", "nearest", "nearest"],
+                mode=["bilinear", "nearest", "nearest"],
                 padding_mode="border"
             ),
 
@@ -199,7 +199,7 @@ def get_monai_transforms_3d(mode: str):
                 keys=["image", "label_1", "label_2"],
                 prob=0.3,
                 distort_limit=(-0.03, 0.03),
-                mode=["trilinear", "nearest", "nearest"],
+                mode=["bilinear", "nearest", "nearest"],
                 padding_mode="border"
             ),
 
@@ -270,64 +270,122 @@ def get_monai_transforms_3d(mode: str):
 
 class WeightCrop_mms(object):
     """
-    Crop randomly the image in a sample
-    Args:
-    output_size (int): Desired output size
+    Random 3D crop.
+    - image: (C, H, W, D) with C=4 (2 tp x 2 modalities)
+    - label_1: (H, W, D)
+    - label_2: (H, W, D)  -> label_diff
+
+    Prioritizes label_2 (label_diff); if empty, falls back to label_1.
+    If both empty: random crop.
     """
 
     def __init__(self, output_size):
-        self.output_size = output_size
+        # output_size: int or (H, W, D)
+        if isinstance(output_size, int):
+            self.output_size = (output_size, output_size, output_size)
+        else:
+            assert len(output_size) == 3, "output_size must be (H, W, D)"
+            self.output_size = tuple(output_size)
 
     def __call__(self, sample):
-        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+        image, label, label_diff = (
+            sample['image'],    # (C, H, W, D)
+            sample['label_1'],  # (H, W, D)
+            sample['label_2'],  # (H, W, D)
+        )
 
-        # pad the sample if necessary
-        if label.shape[0] <= self.output_size[0] or label.shape[1] <= self.output_size[1] or label.shape[2] <= self.output_size[2]:
-            pw = max((self.output_size[0] - label.shape[0]) // 2 + 3, 0)
-            ph = max((self.output_size[1] - label.shape[1]) // 2 + 3, 0)
-            pd = max((self.output_size[2] - label.shape[2]) // 2 + 3, 0)
-            image_1 = np.pad(image_1, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
-            image_2 = np.pad(image_2, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
-            label = np.pad(label, [(pw, pw), (ph, ph), (pd, pd)], mode='constant', constant_values=0)
+        C, H, W, D = image.shape
+        assert C == 4, f"expected 4 channels, got {C}"
 
-        (w, h, d) = image_1.shape
-        if label.sum() > 0:
-            mask = np.nonzero(label)
-            num_label_pixel = mask[0].shape[0]
-            center_index =np.random.randint(0, num_label_pixel-1)
-            center_x, center_y, center_z = mask[0][center_index], mask[1][center_index], mask[2][center_index]
-            w1 = np.random.randint(-10, 10)+self.output_size[0]//2
-            h1 = np.random.randint(-10, 10)+self.output_size[1]//2
-            d1 = np.random.randint(-10, 10)+self.output_size[2]//2
-            lefttop_x, lefttop_y, lefttop_z = center_x-w1, center_y-h1, center_z-d1
-            minx = max(lefttop_x, 0)
-            miny = max(lefttop_y, 0)
-            minz = max(lefttop_z, 0)
-            maxx = minx +  self.output_size[0]
-            maxy = miny +  self.output_size[1]
-            maxz = minz +  self.output_size[2]
-            if maxx>= w or maxy >= h or maxz >=d:
-                maxx = min(maxx, w-1)
-                maxy = min(maxy, h-1)
-                maxz = min(maxz, d-1)
-                minx = maxx - self.output_size[0]
-                miny = maxy - self.output_size[1]
-                minz = maxz - self.output_size[2]
-            label = label[minx:maxx, miny:maxy, minz:maxz]
-            image_1 = image_1[minx:maxx, miny:maxy, minz:maxz]
-            image_2 = image_2[minx:maxx, miny:maxy, minz:maxz]
-            assert(label.shape == self.output_size)
+        # split 2 tp along channel axis
+        image_1, image_2 = np.split(image, 2, axis=0)  # (2, H, W, D) each
+        out_h, out_w, out_d = self.output_size
+
+        # ---------------- PAD IF NEEDED ----------------
+        if H <= out_h or W <= out_w or D <= out_d:
+            ph = max((out_h - H) // 2 + 3, 0)
+            pw = max((out_w - W) // 2 + 3, 0)
+            pd = max((out_d - D) // 2 + 3, 0)
+
+            # image_*: (2, H, W, D) -> pad spatial dims only
+            pad_img = ((0, 0), (ph, ph), (pw, pw), (pd, pd))
+            image_1 = np.pad(image_1, pad_img, mode='constant', constant_values=0)
+            image_2 = np.pad(image_2, pad_img, mode='constant', constant_values=0)
+
+            # labels: (H, W, D)
+            pad_lbl = ((ph, ph), (pw, pw), (pd, pd))
+            label = np.pad(label, pad_lbl, mode='constant', constant_values=0)
+            label_diff = np.pad(label_diff, pad_lbl, mode='constant', constant_values=0)
+
+            _, H, W, D = image_1.shape  # update after padding
+
+        # spatial dims after padding
+        _, H, W, D = image_1.shape
+
+        # ---------------- CHOOSE CROP CENTER ----------------
+        # prioritize label_diff, then label
+        if label_diff.sum() > 0 or label.sum() > 0:
+            if label_diff.sum() > 0:
+                target = label_diff
+            else:
+                target = label
+
+            ys, xs, zs = np.nonzero(target)
+            num_label_vox = ys.shape[0]
+            center_index = np.random.randint(0, num_label_vox)
+            cy, cx, cz = ys[center_index], xs[center_index], zs[center_index]
+
+            # jitter around half patch size
+            h_half = np.random.randint(-10, 10) + out_h // 2
+            w_half = np.random.randint(-10, 10) + out_w // 2
+            d_half = np.random.randint(-10, 10) + out_d // 2
+
+            miny = max(cy - h_half, 0)
+            minx = max(cx - w_half, 0)
+            minz = max(cz - d_half, 0)
+
+            maxy = miny + out_h
+            maxx = minx + out_w
+            maxz = minz + out_d
+
+            # clamp to volume bounds
+            if maxy > H:
+                maxy = H
+                miny = max(0, maxy - out_h)
+            if maxx > W:
+                maxx = W
+                minx = max(0, maxx - out_w)
+            if maxz > D:
+                maxz = D
+                minz = max(0, maxz - out_d)
+
         else:
-            w1 = np.random.randint(0, w - self.output_size[0])
-            h1 = np.random.randint(0, h - self.output_size[1])
-            d1 = np.random.randint(0, d - self.output_size[2])
+            # ---------------- RANDOM CROP (no lesions) ----------------
+            # randint high is exclusive, so use (H - out_h + 1), etc.
+            miny = np.random.randint(0, H - out_h + 1)
+            minx = np.random.randint(0, W - out_w + 1)
+            minz = np.random.randint(0, D - out_d + 1)
 
-            label = label[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
-            image_1 = image_1[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
-            image_2 = image_2[w1:w1 + self.output_size[0], h1:h1 + self.output_size[1], d1:d1 + self.output_size[2]]
-            assert(label.shape == self.output_size)
+            maxy = miny + out_h
+            maxx = minx + out_w
+            maxz = minz + out_d
 
-        return {'image_1': image_1, 'image_2': image_2, 'label': label}
+        # ---------------- APPLY CROP ----------------
+        image_1_c = image_1[:, miny:maxy, minx:maxx, minz:maxz]
+        image_2_c = image_2[:, miny:maxy, minx:maxx, minz:maxz]
+        label_c = label[miny:maxy, minx:maxx, minz:maxz]
+        label_diff_c = label_diff[miny:maxy, minx:maxx, minz:maxz]
+
+        assert label_c.shape == self.output_size, f"Got {label_c.shape}, expected {self.output_size}"
+        assert label_diff_c.shape == self.output_size, f"Got {label_diff_c.shape}, expected {self.output_size}"
+
+        return {
+            'image_1': image_1_c,
+            'image_2': image_2_c,
+            'label': label_c,
+            'label_diff': label_diff_c,
+        }
+
 
 class ToTensor_mms(object):
     """Convert ndarrays in sample to Tensors."""
@@ -828,7 +886,7 @@ class RandomRot2D_mms(object):
         }
 
 
-class ToTensor2D_mms(object):
+class ToTensor_mms(object):
     """Convert ndarrays in sample to Tensors. Images already (C, H, W), labels (H, W)."""
     def __call__(self, sample):
         image_1, image_2, label, label_diff = (
@@ -1108,19 +1166,19 @@ def get_transforms_mms_2d(mode, patch_size):
         transform = transforms.Compose([
             ApplyMonai2D_A(mode="train"),
             WeightCrop2D_mms(patch_size),  # keep your custom weight crop
-            ToTensor2D_mms(),              # tensorize if your pipeline expects tensors next
+            ToTensor_mms(),              # tensorize if your pipeline expects tensors next
         ])
     elif mode == "val":
         transform = transforms.Compose([
             ApplyMonai2D_A(mode="val"),
             RestructureSample2D_mms(),
-            ToTensor2D_mms(),
+            ToTensor_mms(),
         ])
     else:  # test/infer
         transform = transforms.Compose([
             ApplyMonai2D_A(mode="test"),
             RestructureSample2D_mms(),
-            ToTensor2D_mms(),
+            ToTensor_mms(),
         ])
     return transform
 

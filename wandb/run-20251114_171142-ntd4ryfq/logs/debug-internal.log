@@ -1,0 +1,329 @@
+2025-11-14 17:11:42,047 INFO    StreamThr :30977 [internal.py:wandb_internal():86] W&B internal server running at pid: 30977, started at: 2025-11-14 17:11:42.046863
+2025-11-14 17:11:42,049 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status
+2025-11-14 17:11:42,050 INFO    WriterThread:30977 [datastore.py:open_for_write():87] open: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/run-ntd4ryfq.wandb
+2025-11-14 17:11:42,051 DEBUG   SenderThread:30977 [sender.py:send():382] send: header
+2025-11-14 17:11:42,053 DEBUG   SenderThread:30977 [sender.py:send():382] send: run
+2025-11-14 17:11:42,620 INFO    SenderThread:30977 [dir_watcher.py:__init__():211] watching files in: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files
+2025-11-14 17:11:42,620 INFO    SenderThread:30977 [sender.py:_start_run_threads():1136] run started: ntd4ryfq with start time 1763136702.0464
+2025-11-14 17:11:42,624 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: check_version
+2025-11-14 17:11:42,624 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: check_version
+2025-11-14 17:11:42,707 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: run_start
+2025-11-14 17:11:42,724 DEBUG   HandlerThread:30977 [system_info.py:__init__():27] System info init
+2025-11-14 17:11:42,724 DEBUG   HandlerThread:30977 [system_info.py:__init__():42] System info init done
+2025-11-14 17:11:42,724 INFO    HandlerThread:30977 [system_monitor.py:start():194] Starting system monitor
+2025-11-14 17:11:42,725 INFO    SystemMonitor:30977 [system_monitor.py:_start():158] Starting system asset monitoring threads
+2025-11-14 17:11:42,725 INFO    HandlerThread:30977 [system_monitor.py:probe():214] Collecting system info
+2025-11-14 17:11:42,725 INFO    SystemMonitor:30977 [interfaces.py:start():190] Started cpu monitoring
+2025-11-14 17:11:42,727 INFO    SystemMonitor:30977 [interfaces.py:start():190] Started disk monitoring
+2025-11-14 17:11:42,728 INFO    SystemMonitor:30977 [interfaces.py:start():190] Started gpu monitoring
+2025-11-14 17:11:42,728 INFO    SystemMonitor:30977 [interfaces.py:start():190] Started memory monitoring
+2025-11-14 17:11:42,729 INFO    SystemMonitor:30977 [interfaces.py:start():190] Started network monitoring
+2025-11-14 17:11:42,754 DEBUG   HandlerThread:30977 [system_info.py:probe():151] Probing system
+2025-11-14 17:11:42,756 DEBUG   HandlerThread:30977 [system_info.py:_probe_git():136] Probing git
+2025-11-14 17:11:42,763 DEBUG   HandlerThread:30977 [system_info.py:_probe_git():144] Probing git done
+2025-11-14 17:11:42,763 DEBUG   HandlerThread:30977 [system_info.py:probe():199] Probing system done
+2025-11-14 17:11:42,763 DEBUG   HandlerThread:30977 [system_monitor.py:probe():223] {'os': 'Linux-6.8.0-87-generic-x86_64-with-glibc2.35', 'python': '3.10.13', 'heartbeatAt': '2025-11-14T16:11:42.754567', 'startedAt': '2025-11-14T16:11:42.042555', 'docker': None, 'cuda': None, 'args': (), 'state': 'running', 'program': '/root/STLesSeg-MSSEG2/main3d_mms.py', 'codePathLocal': 'main3d_mms.py', 'codePath': 'main3d_mms.py', 'git': {'remote': 'https://github.com/Aswathi-Varma/STLesSeg-MSSEG2.git', 'commit': 'ddf932b38741d1796c8ab1ff397d60b1d85613d1'}, 'email': 'aswathi@tum.de', 'root': '/root/STLesSeg-MSSEG2', 'host': 'aswathi-AS-5014A-TT', 'username': 'root', 'executable': '/root/anaconda3/envs/vivim/bin/python', 'cpu_count': 32, 'cpu_count_logical': 64, 'cpu_freq': {'current': 2446.99703125, 'min': 1800.0, 'max': 3600.0}, 'cpu_freq_per_core': [{'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1824.655, 'min': 1800.0, 'max': 3600.0}, {'current': 3425.003, 'min': 1800.0, 'max': 3600.0}, {'current': 2391.428, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 2700.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1916.206, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 2695.03, 'min': 1800.0, 'max': 3600.0}, {'current': 2695.093, 'min': 1800.0, 'max': 3600.0}, {'current': 2700.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 2387.934, 'min': 1800.0, 'max': 3600.0}, {'current': 1795.089, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 2395.239, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 3600.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 2387.901, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}, {'current': 1800.0, 'min': 1800.0, 'max': 3600.0}], 'disk': {'/': {'total': 1832.2072448730469, 'used': 1474.7503356933594}}, 'gpu': 'NVIDIA RTX A6000', 'gpu_count': 1, 'gpu_devices': [{'name': 'NVIDIA RTX A6000', 'memory_total': 51527024640}], 'memory': {'total': 251.52317810058594}}
+2025-11-14 17:11:42,763 INFO    HandlerThread:30977 [system_monitor.py:probe():224] Finished collecting system info
+2025-11-14 17:11:42,763 INFO    HandlerThread:30977 [system_monitor.py:probe():227] Publishing system info
+2025-11-14 17:11:42,763 DEBUG   HandlerThread:30977 [system_info.py:_save_conda():208] Saving list of conda packages installed into the current environment
+2025-11-14 17:11:43,621 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_created():271] file/dir created: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/conda-environment.yaml
+2025-11-14 17:11:45,452 DEBUG   HandlerThread:30977 [system_info.py:_save_conda():220] Saving conda packages done
+2025-11-14 17:11:45,453 INFO    HandlerThread:30977 [system_monitor.py:probe():229] Finished publishing system info
+2025-11-14 17:11:45,459 DEBUG   SenderThread:30977 [sender.py:send():382] send: files
+2025-11-14 17:11:45,459 INFO    SenderThread:30977 [sender.py:_save_file():1403] saving file wandb-metadata.json with policy now
+2025-11-14 17:11:45,465 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: python_packages
+2025-11-14 17:11:45,465 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: python_packages
+2025-11-14 17:11:45,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:11:45,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:11:45,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:11:45,620 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/conda-environment.yaml
+2025-11-14 17:11:45,621 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_created():271] file/dir created: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/wandb-metadata.json
+2025-11-14 17:11:45,621 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_created():271] file/dir created: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/requirements.txt
+2025-11-14 17:11:45,720 DEBUG   SenderThread:30977 [sender.py:send():382] send: telemetry
+2025-11-14 17:11:46,057 INFO    wandb-upload_0:30977 [upload_job.py:push():131] Uploaded file /tmp/tmpiz3mdsmkwandb/p9u1omp4-wandb-metadata.json
+2025-11-14 17:11:46,621 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_created():271] file/dir created: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:11:47,454 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:11:48,621 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:11:52,455 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:11:57,456 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:00,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:12:00,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:12:00,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:12:00,625 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:12:02,744 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:07,745 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:12,749 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:13,629 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/config.yaml
+2025-11-14 17:12:15,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:12:15,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:12:15,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:12:18,662 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:23,662 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:28,663 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:30,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:12:30,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:12:30,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:12:33,664 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:38,664 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:42,730 DEBUG   SystemMonitor:30977 [system_monitor.py:_start():172] Starting system metrics aggregation loop
+2025-11-14 17:12:42,731 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:12:43,732 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:45,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:12:45,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:12:45,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:12:49,709 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:54,709 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:12:59,710 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:00,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:13:00,466 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:13:00,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:13:05,704 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:10,705 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:12,733 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:13:15,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:13:15,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:13:15,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:13:15,706 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:20,707 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:25,707 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:30,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:13:30,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:13:30,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:13:30,723 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:35,723 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:40,724 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:42,734 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:13:45,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:13:45,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:13:45,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:13:46,706 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:51,706 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:13:56,707 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:00,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:14:00,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:14:00,506 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:14:01,761 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:06,762 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:11,762 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:12,735 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:14:15,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:14:15,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:14:15,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:14:17,689 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:22,690 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:27,690 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:30,466 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:14:30,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:14:30,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:14:32,703 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:37,704 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:42,705 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:42,736 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:14:45,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:14:45,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:14:45,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:14:47,720 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:52,721 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:14:57,722 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:00,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:15:00,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:15:00,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:15:02,684 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:15:02,935 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:07,936 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:12,737 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:15:13,737 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:15,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:15:15,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:15:15,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:15:19,648 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:24,649 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:29,650 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:30,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:15:30,467 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:15:30,508 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:15:34,680 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:39,681 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:42,738 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:15:44,739 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:45,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:15:45,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:15:45,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:15:50,728 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:15:55,728 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:00,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:16:00,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:16:00,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:16:01,698 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:06,698 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:11,699 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:12,739 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:16:15,467 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:16:15,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:16:15,507 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:16:17,692 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:22,693 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:27,693 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:30,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:16:30,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:16:30,508 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:16:33,679 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:38,679 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:42,739 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:16:43,740 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:45,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:16:45,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:16:45,508 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:16:49,675 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:54,720 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:16:54,986 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:16:59,986 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:17:00,468 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: stop_status
+2025-11-14 17:17:00,468 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: stop_status
+2025-11-14 17:17:00,470 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:17:05,693 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:17:10,693 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:17:12,741 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:17:13,582 DEBUG   SenderThread:30977 [sender.py:send():382] send: exit
+2025-11-14 17:17:13,582 INFO    SenderThread:30977 [sender.py:send_exit():589] handling exit code: 1
+2025-11-14 17:17:13,582 INFO    SenderThread:30977 [sender.py:send_exit():591] handling runtime: 330
+2025-11-14 17:17:13,582 INFO    SenderThread:30977 [sender.py:_save_file():1403] saving file wandb-summary.json with policy end
+2025-11-14 17:17:13,583 INFO    SenderThread:30977 [sender.py:send_exit():597] send defer
+2025-11-14 17:17:13,583 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,583 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 0
+2025-11-14 17:17:13,583 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,583 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 0
+2025-11-14 17:17:13,583 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 1
+2025-11-14 17:17:13,583 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,584 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 1
+2025-11-14 17:17:13,584 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,584 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 1
+2025-11-14 17:17:13,584 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 2
+2025-11-14 17:17:13,584 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,584 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 2
+2025-11-14 17:17:13,584 INFO    HandlerThread:30977 [system_monitor.py:finish():203] Stopping system monitor
+2025-11-14 17:17:13,584 DEBUG   SystemMonitor:30977 [system_monitor.py:_start():179] Finished system metrics aggregation loop
+2025-11-14 17:17:13,584 DEBUG   SystemMonitor:30977 [system_monitor.py:_start():183] Publishing last batch of metrics
+2025-11-14 17:17:13,586 INFO    HandlerThread:30977 [interfaces.py:finish():202] Joined cpu monitor
+2025-11-14 17:17:13,587 INFO    HandlerThread:30977 [interfaces.py:finish():202] Joined disk monitor
+2025-11-14 17:17:13,713 INFO    HandlerThread:30977 [interfaces.py:finish():202] Joined gpu monitor
+2025-11-14 17:17:13,713 INFO    HandlerThread:30977 [interfaces.py:finish():202] Joined memory monitor
+2025-11-14 17:17:13,714 INFO    HandlerThread:30977 [interfaces.py:finish():202] Joined network monitor
+2025-11-14 17:17:13,714 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,714 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 2
+2025-11-14 17:17:13,714 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 3
+2025-11-14 17:17:13,714 DEBUG   SenderThread:30977 [sender.py:send():382] send: stats
+2025-11-14 17:17:13,715 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,715 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 3
+2025-11-14 17:17:13,716 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,716 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 3
+2025-11-14 17:17:13,716 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 4
+2025-11-14 17:17:13,716 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,716 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 4
+2025-11-14 17:17:13,716 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,716 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 4
+2025-11-14 17:17:13,716 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 5
+2025-11-14 17:17:13,717 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,717 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 5
+2025-11-14 17:17:13,717 DEBUG   SenderThread:30977 [sender.py:send():382] send: summary
+2025-11-14 17:17:13,718 INFO    SenderThread:30977 [sender.py:_save_file():1403] saving file wandb-summary.json with policy end
+2025-11-14 17:17:13,718 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,718 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 5
+2025-11-14 17:17:13,718 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 6
+2025-11-14 17:17:13,718 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,718 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 6
+2025-11-14 17:17:13,719 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,719 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 6
+2025-11-14 17:17:13,719 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 7
+2025-11-14 17:17:13,719 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: status_report
+2025-11-14 17:17:13,719 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:13,719 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 7
+2025-11-14 17:17:13,719 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:13,719 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 7
+2025-11-14 17:17:13,725 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_created():271] file/dir created: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/wandb-summary.json
+2025-11-14 17:17:14,565 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 8
+2025-11-14 17:17:14,565 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:14,565 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 8
+2025-11-14 17:17:14,566 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:14,566 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 8
+2025-11-14 17:17:14,566 INFO    SenderThread:30977 [job_builder.py:build():296] Attempting to build job artifact
+2025-11-14 17:17:14,566 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: poll_exit
+2025-11-14 17:17:14,567 INFO    SenderThread:30977 [job_builder.py:_get_source_type():426] is repo sourced job
+2025-11-14 17:17:14,588 INFO    SenderThread:30977 [job_builder.py:build():402] adding wandb-job metadata file
+2025-11-14 17:17:14,606 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 9
+2025-11-14 17:17:14,606 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: poll_exit
+2025-11-14 17:17:14,606 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:14,606 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 9
+2025-11-14 17:17:14,607 DEBUG   SenderThread:30977 [sender.py:send():382] send: artifact
+2025-11-14 17:17:14,726 INFO    Thread-12 :30977 [dir_watcher.py:_on_file_modified():288] file/dir modified: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:17:15,569 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: poll_exit
+2025-11-14 17:17:16,188 INFO    SenderThread:30977 [sender.py:send_artifact():1494] sent artifact job-https___github.com_Aswathi-Varma_STLesSeg-MSSEG2.git_main3d_mms.py - {'id': 'QXJ0aWZhY3Q6MjI1Mjc5NDg1MA==', 'state': 'COMMITTED', 'artifactSequence': {'id': 'QXJ0aWZhY3RDb2xsZWN0aW9uOjc5MzkzOTM1NA==', 'latestArtifact': {'id': 'QXJ0aWZhY3Q6MjI1Mjg2MjI0Mg==', 'versionIndex': 1}}}
+2025-11-14 17:17:16,189 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:16,189 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 9
+2025-11-14 17:17:16,189 INFO    SenderThread:30977 [dir_watcher.py:finish():358] shutting down directory watcher
+2025-11-14 17:17:16,728 INFO    SenderThread:30977 [dir_watcher.py:finish():388] scan: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files
+2025-11-14 17:17:16,728 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/wandb-summary.json wandb-summary.json
+2025-11-14 17:17:16,728 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/conda-environment.yaml conda-environment.yaml
+2025-11-14 17:17:16,728 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/requirements.txt requirements.txt
+2025-11-14 17:17:16,731 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log output.log
+2025-11-14 17:17:16,734 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/config.yaml config.yaml
+2025-11-14 17:17:16,734 INFO    SenderThread:30977 [dir_watcher.py:finish():402] scan save: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/wandb-metadata.json wandb-metadata.json
+2025-11-14 17:17:16,734 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 10
+2025-11-14 17:17:16,735 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: poll_exit
+2025-11-14 17:17:16,735 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:16,737 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 10
+2025-11-14 17:17:16,742 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:16,742 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 10
+2025-11-14 17:17:16,742 INFO    SenderThread:30977 [file_pusher.py:finish():172] shutting down file pusher
+2025-11-14 17:17:17,201 INFO    wandb-upload_1:30977 [upload_job.py:push():131] Uploaded file /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/wandb-summary.json
+2025-11-14 17:17:17,215 INFO    wandb-upload_3:30977 [upload_job.py:push():131] Uploaded file /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/output.log
+2025-11-14 17:17:17,219 INFO    wandb-upload_2:30977 [upload_job.py:push():131] Uploaded file /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/requirements.txt
+2025-11-14 17:17:17,263 INFO    wandb-upload_0:30977 [upload_job.py:push():131] Uploaded file /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/conda-environment.yaml
+2025-11-14 17:17:17,271 INFO    wandb-upload_4:30977 [upload_job.py:push():131] Uploaded file /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/files/config.yaml
+2025-11-14 17:17:17,472 INFO    Thread-11 (_thread_body):30977 [sender.py:transition_state():617] send defer: 11
+2025-11-14 17:17:17,473 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:17,473 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 11
+2025-11-14 17:17:17,474 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:17,474 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 11
+2025-11-14 17:17:17,474 INFO    SenderThread:30977 [file_pusher.py:join():178] waiting for file pusher
+2025-11-14 17:17:17,474 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 12
+2025-11-14 17:17:17,474 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:17,475 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 12
+2025-11-14 17:17:17,475 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:17,475 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 12
+2025-11-14 17:17:17,475 INFO    SenderThread:30977 [file_stream.py:finish():595] file stream finish called
+2025-11-14 17:17:17,570 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: poll_exit
+2025-11-14 17:17:18,098 INFO    SenderThread:30977 [file_stream.py:finish():599] file stream finish is done
+2025-11-14 17:17:18,098 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 13
+2025-11-14 17:17:18,098 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: poll_exit
+2025-11-14 17:17:18,099 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:18,099 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 13
+2025-11-14 17:17:18,099 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:18,100 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 13
+2025-11-14 17:17:18,100 INFO    SenderThread:30977 [sender.py:transition_state():617] send defer: 14
+2025-11-14 17:17:18,100 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: defer
+2025-11-14 17:17:18,100 INFO    HandlerThread:30977 [handler.py:handle_request_defer():172] handle defer: 14
+2025-11-14 17:17:18,100 DEBUG   SenderThread:30977 [sender.py:send():382] send: final
+2025-11-14 17:17:18,101 DEBUG   SenderThread:30977 [sender.py:send():382] send: footer
+2025-11-14 17:17:18,101 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: defer
+2025-11-14 17:17:18,101 INFO    SenderThread:30977 [sender.py:send_request_defer():613] handle sender defer: 14
+2025-11-14 17:17:18,101 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: poll_exit
+2025-11-14 17:17:18,102 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: poll_exit
+2025-11-14 17:17:18,102 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: poll_exit
+2025-11-14 17:17:18,103 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: poll_exit
+2025-11-14 17:17:18,103 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: server_info
+2025-11-14 17:17:18,103 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: server_info
+2025-11-14 17:17:18,106 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: get_summary
+2025-11-14 17:17:18,106 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: sampled_history
+2025-11-14 17:17:18,107 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: internal_messages
+2025-11-14 17:17:18,107 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: job_info
+2025-11-14 17:17:18,260 DEBUG   SenderThread:30977 [sender.py:send_request():409] send_request: job_info
+2025-11-14 17:17:18,261 INFO    MainThread:30977 [wandb_run.py:_footer_history_summary_info():3866] rendering history
+2025-11-14 17:17:18,261 INFO    MainThread:30977 [wandb_run.py:_footer_history_summary_info():3898] rendering summary
+2025-11-14 17:17:18,261 INFO    MainThread:30977 [wandb_run.py:_footer_sync_info():3825] logging synced files
+2025-11-14 17:17:18,261 DEBUG   HandlerThread:30977 [handler.py:handle_request():146] handle_request: shutdown
+2025-11-14 17:17:18,262 INFO    HandlerThread:30977 [handler.py:finish():869] shutting down handler
+2025-11-14 17:17:19,108 INFO    WriterThread:30977 [datastore.py:close():296] close: /root/STLesSeg-MSSEG2/wandb/run-20251114_171142-ntd4ryfq/run-ntd4ryfq.wandb
+2025-11-14 17:17:19,261 INFO    SenderThread:30977 [sender.py:finish():1572] shutting down sender
+2025-11-14 17:17:19,261 INFO    SenderThread:30977 [file_pusher.py:finish():172] shutting down file pusher
+2025-11-14 17:17:19,261 INFO    SenderThread:30977 [file_pusher.py:join():178] waiting for file pusher

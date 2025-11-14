@@ -1,0 +1,25 @@
+Starting fold 1/5
+Model size: 22.58M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 350 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+[34m[1mwandb[39m[22m: [33mWARNING[39m When using several event log directories, please call `wandb.tensorboard.patch(root_logdir="...")` before `wandb.init`
+Epoch: [0]  [ 0/35]  eta: 0:04:01  lr: 0.000000  loss: 2.3691 (2.3691)  time: 6.9008  data: 5.8473  max mem: 18217
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Epoch: [0]  [20/35]  eta: 0:01:50  lr: 0.000002  loss: 2.3663 (2.3658)  time: 7.3817  data: 6.5855  max mem: 18775
+Epoch: [0]  [34/35]  eta: 0:00:07  lr: 0.000004  loss: 2.3616 (2.3625)  time: 7.8027  data: 7.0016  max mem: 18775
+Epoch: [0] Total time: 0:04:26 (7.6182 s / it)
+Averaged stats: lr: 0.000004  loss: 2.3616 (2.3625)
+Dice - Val: 0.004200, Dice Diff - Val: 0.000134
+saving fold_0_best_dice_model @ epoch 0
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+Epoch: [1]  [ 0/35]  eta: 0:04:39  lr: 0.000004  loss: 2.3506 (2.3506)  time: 7.9874  data: 7.1721  max mem: 18775
+Epoch: [1]  [20/35]  eta: 0:01:54  lr: 0.000006  loss: 2.3358 (2.3374)  time: 7.6291  data: 6.8245  max mem: 18775
+Epoch: [1]  [34/35]  eta: 0:00:07  lr: 0.000008  loss: 2.3282 (2.3361)  time: 8.0175  data: 7.2164  max mem: 18775
+Epoch: [1] Total time: 0:04:38 (7.9656 s / it)
+Averaged stats: lr: 0.000008  loss: 2.3282 (2.3361)
+Dice - Val: 0.005227, Dice Diff - Val: 0.000135
+saving fold_0_best_dice_model @ epoch 1
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft

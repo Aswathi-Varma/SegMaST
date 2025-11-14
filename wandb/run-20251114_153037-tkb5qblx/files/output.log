@@ -1,0 +1,170 @@
+Starting fold 1/5
+Model size: 50.80M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 1000 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+Epoch: [0]  [ 0/35]  eta: 0:03:22  lr: 0.000000  loss: 2.2901 (2.2901)  time: 5.7782  data: 5.2111  max mem: 3570
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Epoch: [0]  [20/35]  eta: 0:02:00  lr: 0.000002  loss: 2.2936 (2.2805)  time: 8.1201  data: 7.8720  max mem: 4010
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Volumes[0] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[1] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[2] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Volumes[3] - img1: (64, 64, 64), img2: (64, 64, 64), label: (64, 64, 64), pred: (64, 64, 64)
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 985, in <module>
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 862, in main
+    mix_up_fn=None,
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 398, in train_one_epoch
+    targets_diff = targets_diff.to(device, non_blocking=True)
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+Error in sys.excepthook:
+Traceback (most recent call last):
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/wandb/sdk/lib/redirect.py", line 643, in write
+    cb(data)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/wandb/sdk/wandb_run.py", line 2171, in <lambda>
+    lambda data: self._console_raw_callback("stderr", data),
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/wandb/sdk/wandb_run.py", line 371, in wrapper_fn
+    return func(self, *args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/wandb/sdk/wandb_run.py", line 1494, in _console_raw_callback
+    self._backend.interface.publish_output_raw(name, data)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/wandb/sdk/interface/interface.py", line 647, in publish_output_raw
+    o.timestamp.GetCurrentTime()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/google/protobuf/internal/well_known_types.py", line 174, in GetCurrentTime
+    self.FromDatetime(datetime.datetime.utcnow())
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/google/protobuf/internal/well_known_types.py", line 255, in FromDatetime
+    self.seconds = calendar.timegm(dt.utctimetuple())
+  File "/root/anaconda3/envs/vivim/lib/python3.10/calendar.py", line 647, in timegm
+    days = datetime.date(year, month, 1).toordinal() - _EPOCH_ORD + day - 1
+KeyboardInterrupt
+Original exception was:
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 985, in <module>
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 862, in main
+    mix_up_fn=None,
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 398, in train_one_epoch
+    targets_diff = targets_diff.to(device, non_blocking=True)
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/spatial/dictionary.py", line 863, in __call__
+    d[key] = self.rand_affine(d[key], mode=mode, padding_mode=padding_mode, grid=grid)  # type: ignore
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/spatial/array.py", line 2502, in __call__
+    out = self.resampler(img=img, grid=grid, mode=_mode, padding_mode=_padding_mode)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/spatial/array.py", line 2118, in __call__
+    out = torch.nn.functional.grid_sample(
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/nn/functional.py", line 4304, in grid_sample
+    return torch.grid_sampler(input, grid, mode_enum, padding_mode_enum, align_corners)
+KeyboardInterrupt

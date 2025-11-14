@@ -12,12 +12,12 @@ class DualHeadDynUNet(nn.Module):
             "strides": (1, 2, 2, 2, 2),
         }
 
-        filters = (48, 96, 192, 384, 768)  # Larger than default 32–512
+        filters = (32, 64, 128, 256, 512)
 
 
         self.backbone = DynUNet(
             spatial_dims=3,
-            in_channels=args.in_channels,
+            in_channels=args.in_chans,
             out_channels=args.out_channels,
             kernel_size=encoderSettings["kernel_size"],
             strides=encoderSettings["strides"],

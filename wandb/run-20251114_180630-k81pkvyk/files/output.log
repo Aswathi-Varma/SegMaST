@@ -1,0 +1,120 @@
+Starting fold 1/5
+Preprocessing files...
+Processing patient m_788898
+Processing patient m_825667
+Processing patient m_828777
+Processing patient m_832812
+Processing patient m_876885
+Processing patient m_882140
+Processing patient m_897051
+Processing patient m_899820
+Processing patient m_969260
+Processing patient m_987686
+Processing patient m_991903
+Processing patient m_993878
+Processing patient m_997657
+Files preprocessed.
+Model size: 22.58M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 1000 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Epoch: [0]  [ 0/35]  eta: 0:05:30  lr: 0.000000  loss: 2.3650 (2.3650)  time: 9.4499  data: 8.3733  max mem: 18217
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 991, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 868, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 387, in train_one_epoch
+    for data_iter_step, (samples, targets, targets_diff) in enumerate(
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/dictionary.py", line 1077, in __call__
+    d[key] = self.rand_smooth(d[key], randomize=False)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1225, in __call__
+    return GaussianSmooth(sigma=sigma, approx=self.approx)(img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1168, in __call__
+    out_t: torch.Tensor = gaussian_filter(img_t.unsqueeze(0)).squeeze(0)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 489, in forward
+    return separable_filtering(x=x, kernels=_kernel)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 242, in separable_filtering
+    return _separable_filtering_conv(x, _kernels, pad_mode, spatial_dims - 1, spatial_dims, _paddings, n_chs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 194, in _separable_filtering_conv
+    input=_separable_filtering_conv(padded_input, kernels, pad_mode, d - 1, spatial_dims, paddings, num_channels),
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 193, in _separable_filtering_conv
+    return conv_type(
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 991, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 868, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 387, in train_one_epoch
+    for data_iter_step, (samples, targets, targets_diff) in enumerate(
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/dictionary.py", line 1077, in __call__
+    d[key] = self.rand_smooth(d[key], randomize=False)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1225, in __call__
+    return GaussianSmooth(sigma=sigma, approx=self.approx)(img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1168, in __call__
+    out_t: torch.Tensor = gaussian_filter(img_t.unsqueeze(0)).squeeze(0)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 489, in forward
+    return separable_filtering(x=x, kernels=_kernel)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 242, in separable_filtering
+    return _separable_filtering_conv(x, _kernels, pad_mode, spatial_dims - 1, spatial_dims, _paddings, n_chs)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 194, in _separable_filtering_conv
+    input=_separable_filtering_conv(padded_input, kernels, pad_mode, d - 1, spatial_dims, paddings, num_channels),
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/networks/layers/simplelayers.py", line 193, in _separable_filtering_conv
+    return conv_type(
+KeyboardInterrupt

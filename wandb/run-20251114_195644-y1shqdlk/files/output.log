@@ -1,0 +1,86 @@
+Starting fold 1/5
+Model size: 22.58M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 350 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+[34m[1mwandb[39m[22m: [33mWARNING[39m When using several event log directories, please call `wandb.tensorboard.patch(root_logdir="...")` before `wandb.init`
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Epoch: [0]  [ 0/35]  eta: 0:04:13  lr: 0.000000  loss: 2.3674 (2.3674)  time: 7.2507  data: 6.1390  max mem: 18217
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 1057, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 917, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 387, in train_one_epoch
+    for data_iter_step, (samples, targets, targets_diff) in enumerate(
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/dictionary.py", line 1476, in __call__
+    d[key] = self.rand_noise(d[key], randomize=True)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1790, in __call__
+    return KSpaceSpikeNoise(self.sampled_locs, self.sampled_k_intensity)(img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1670, in __call__
+    img, *_ = convert_to_dst_type(self.inv_shift_fourier(k, n_dims), dst=img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/utils.py", line 1461, in inv_shift_fourier
+    @staticmethod
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 1057, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 917, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 387, in train_one_epoch
+    for data_iter_step, (samples, targets, targets_diff) in enumerate(
+  File "/root/STLesSeg-MSSEG2/utils/misc.py", line 145, in log_every
+    for obj in iterable:
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 630, in __next__
+    data = self._next_data()
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/dataloader.py", line 674, in _next_data
+    data = self._dataset_fetcher.fetch(index)  # may raise StopIteration
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torch/utils/data/_utils/fetch.py", line 51, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+  File "/root/STLesSeg-MSSEG2/dataset_mms/DatasetSeg3D.py", line 67, in __getitem__
+    sample = self.transforms(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/root/STLesSeg-MSSEG2/utils/transforms.py", line 406, in __call__
+    return self.tfm(sample)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/compose.py", line 173, in __call__
+    input_ = apply_transform(_transform, input_, self.map_items, self.unpack_items, self.log_stats)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 91, in apply_transform
+    return _apply_transform(transform, data, unpack_items)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/transform.py", line 55, in _apply_transform
+    return transform(parameters)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/dictionary.py", line 1476, in __call__
+    d[key] = self.rand_noise(d[key], randomize=True)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1790, in __call__
+    return KSpaceSpikeNoise(self.sampled_locs, self.sampled_k_intensity)(img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/intensity/array.py", line 1670, in __call__
+    img, *_ = convert_to_dst_type(self.inv_shift_fourier(k, n_dims), dst=img)
+  File "/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/transforms/utils.py", line 1461, in inv_shift_fourier
+    @staticmethod
+KeyboardInterrupt

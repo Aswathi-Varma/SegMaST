@@ -1,0 +1,31 @@
+Starting fold 1/5
+Model size: 50.80M
+base lr: 1.00e-02
+actual lr: 1.56e-04
+Training for 1000 epochs
+log_dir: /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft
+Epoch: [0]  [ 0/35]  eta: 0:05:01  lr: 0.000000  loss: 2.2867 (2.2867)  time: 8.6139  data: 8.0502  max mem: 3570
+/root/anaconda3/envs/vivim/lib/python3.10/site-packages/monai/losses/dice.py:135: UserWarning: single channel prediction, `softmax=True` ignored.
+  warnings.warn("single channel prediction, `softmax=True` ignored.")
+Shapes - image_1: torch.Size([4, 64, 64, 64]), image_2: torch.Size([4, 64, 64, 64]), label: torch.Size([4, 64, 64, 64]), pred: torch.Size([4, 64, 64, 64]), label_diff: torch.Size([4, 64, 64, 64]), pred_diff: torch.Size([4, 64, 64, 64])
+Image 1 shape: (64, 64), Image 2 shape: (64, 64), Label shape: (64, 64, 64), Pred shape: (64, 64, 64)
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 954, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 831, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 440, in train_one_epoch
+    log_predictions_to_wandb(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 77, in log_predictions_to_wandb
+    wandb.Image(normalize_slice(img_1[:, :, z]), caption="Image BL"),
+IndexError: too many indices for array: array is 2-dimensional, but 3 were indexed
+Traceback (most recent call last):
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 954, in <module>
+    main(args)
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 831, in main
+    train_stats = train_one_epoch(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 440, in train_one_epoch
+    log_predictions_to_wandb(
+  File "/root/STLesSeg-MSSEG2/main3d_mms.py", line 77, in log_predictions_to_wandb
+    wandb.Image(normalize_slice(img_1[:, :, z]), caption="Image BL"),
+IndexError: too many indices for array: array is 2-dimensional, but 3 were indexed

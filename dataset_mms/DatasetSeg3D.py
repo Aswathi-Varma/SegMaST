@@ -2,11 +2,12 @@ import os
 import torch
 import numpy as np
 from monai.data import Dataset
-from dataset.dataset_utils_3D import retrieve_data_dir_paths_3D, Mode, Phase
+from dataset_mms.dataset_utils_3D import retrieve_data_dir_paths_3D, Mode, Phase
+import torch.nn.functional as F
 
 # Define the MONAI-compatible dataset class
 class DatasetSeg(Dataset):
-    def __init__(self, data_dir, datalist, phase=Phase.TRAIN, transforms=None, preprocess=False, dim=3, view=None):
+    def __init__(self, data_dir, datalist, phase=Phase.TRAIN, transforms=None, preprocess=False, dim=3, view=None, fold=None):
         self.transforms = transforms
         self.preprocess = preprocess
         self.mode = Mode.LONGITUDINAL
@@ -17,7 +18,7 @@ class DatasetSeg(Dataset):
         self.phase = phase
 
         self.data_dir_paths, self.data_dir_zero_paths, self.data_dir_nonzero_paths = retrieve_data_dir_paths_3D(
-            data_dir, datalist, phase, self.preprocess, self.mode, view
+            data_dir, datalist, phase, self.preprocess, self.mode, view, fold
         )
     def __len__(self):
         return len(self.data_dir_paths)
@@ -59,7 +60,7 @@ class DatasetSeg(Dataset):
         else:
                 raise ValueError("Invalid mode")
 
-        sample = {"image": x.unsqueeze(0), "label": lbl.unsqueeze(0), "label_diff": lbl_diff.unsqueeze(0)}
+        sample = {"image": x, "label_1": lbl.unsqueeze(0), "label_2": lbl_diff.unsqueeze(0)}
         
         # Apply optional transformations
         if self.transforms is not None:

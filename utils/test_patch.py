@@ -1,3 +1,4 @@
+import sys
 import h5py
 import math
 import nibabel as nib
@@ -59,8 +60,7 @@ def var_all_case_mms(
     model,
     loader,
     num_classes,
-    epoch,
-    patch_size=(80, 80, 80),
+    patch_size=(128, 128, 128),
     stride_xy=18,
     stride_z=4,
     device='cuda',
@@ -120,8 +120,6 @@ def var_all_case_mms(
                 stride_z,
                 patch_size,
                 num_classes=num_classes,
-                batch_size=batch_size,
-                separate_timepoints=False,
             )
 
             # prediction / prediction_diff expected as (D, H, W) or (1, D, H, W)
@@ -129,6 +127,13 @@ def var_all_case_mms(
                 prediction = prediction.squeeze(0)
             if prediction_diff.ndim == 4:
                 prediction_diff = prediction_diff.squeeze(0)
+                
+            prediction = torch.from_numpy(prediction).to(label.device).float()
+            prediction_diff = torch.from_numpy(prediction_diff).to(label_diff.device).float()
+            
+            # print(f"Prediction shape: {prediction.shape}, Label shape: {label.shape}")
+            # print(f"Prediction diff shape: {prediction_diff.shape}, Label diff shape: {label_diff.shape}")
+            # sys.stdout.flush()
 
             # --------- Dice computation (3D, but same formula) ---------
             pred_f = prediction.float()
@@ -371,86 +376,153 @@ def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size
         score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h]
     return label_map, score_map
 
-def test_single_case_mms(model, image_1, image_2, stride_xy, stride_z, patch_size, num_classes=1):
-    w, h, d = image_1.shape
-    # if the size of image is less than patch_size, then padding it
+def test_single_case_mms(
+    model,
+    image_1,         # np.ndarray, shape (C, H, W, D)
+    image_2,         # np.ndarray, shape (C, H, W, D)
+    stride_xy,
+    stride_z,
+    patch_size,      # (ph, pw, pd)
+    num_classes=1,
+    device="cuda",
+):
+    """
+    Sliding-window inference for longitudinal case with channels.
+
+    image_1, image_2: (C, H, W, D)
+    patch_size: (ph, pw, pd) in spatial dims
+    Returns:
+        label_map        : (H, W, D) binary map for baseline/pred head
+        score_map        : (num_classes, H, W, D) prob map
+        label_map_diff   : (H, W, D) binary map for diff head
+        score_map_diff   : (num_classes, H, W, D) prob map
+    """
+    assert image_1.shape == image_2.shape, "image_1 and image_2 must have same shape"
+    C, H, W, D = image_1.shape
+
+    # Save original spatial size (before padding)
+    H0, W0, D0 = H, W, D
+
+    ph, pw, pd = patch_size
+
+    # ---------------- PADDING (only spatial dims) ----------------
     add_pad = False
-    if w < patch_size[0]:
-        w_pad = patch_size[0]-w
-        add_pad = True
-    else:
-        w_pad = 0
-    if h < patch_size[1]:
-        h_pad = patch_size[1]-h
+
+    if H < ph:
+        h_pad = ph - H
         add_pad = True
     else:
         h_pad = 0
-    if d < patch_size[2]:
-        d_pad = patch_size[2]-d
+
+    if W < pw:
+        w_pad = pw - W
+        add_pad = True
+    else:
+        w_pad = 0
+
+    if D < pd:
+        d_pad = pd - D
         add_pad = True
     else:
         d_pad = 0
-    wl_pad, wr_pad = w_pad//2,w_pad-w_pad//2
-    hl_pad, hr_pad = h_pad//2,h_pad-h_pad//2
-    dl_pad, dr_pad = d_pad//2,d_pad-d_pad//2
+
+    hl_pad, hr_pad = h_pad // 2, h_pad - h_pad // 2
+    wl_pad, wr_pad = w_pad // 2, w_pad - w_pad // 2
+    dl_pad, dr_pad = d_pad // 2, d_pad - d_pad // 2
+
     if add_pad:
-        image_1 = np.pad(image_1, [(wl_pad,wr_pad),(hl_pad,hr_pad), (dl_pad, dr_pad)], mode='constant', constant_values=0)
-        image_2 = np.pad(image_2, [(wl_pad,wr_pad),(hl_pad,hr_pad), (dl_pad, dr_pad)], mode='constant', constant_values=0)
-    ww,hh,dd = image_1.shape
+        pad_cfg = (
+            (0, 0),             # no pad on channels
+            (hl_pad, hr_pad),   # H
+            (wl_pad, wr_pad),   # W
+            (dl_pad, dr_pad),   # D
+        )
+        image_1 = np.pad(image_1, pad_cfg, mode="constant", constant_values=0)
+        image_2 = np.pad(image_2, pad_cfg, mode="constant", constant_values=0)
 
-    sx = math.ceil((ww - patch_size[0]) / stride_xy) + 1
-    sy = math.ceil((hh - patch_size[1]) / stride_xy) + 1
-    sz = math.ceil((dd - patch_size[2]) / stride_z) + 1
-    # print("{}, {}, {}".format(sx, sy, sz))
-    score_map = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
-    cnt = np.zeros(image_1.shape).astype(np.float32)
-    score_map_diff = np.zeros((num_classes, ) + image_1.shape).astype(np.float32)
-    cnt_diff = np.zeros(image_1.shape).astype(np.float32)
+    # Updated spatial size after padding
+    _, H_p, W_p, D_p = image_1.shape
 
-    for x in range(0, sx):
-        xs = min(stride_xy*x, ww-patch_size[0])
-        for y in range(0, sy):
-            ys = min(stride_xy * y,hh-patch_size[1])
-            for z in range(0, sz):
-                zs = min(stride_z * z, dd-patch_size[2])
-                test_patch_1 = image_1[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]]
-                test_patch_1 = np.expand_dims(np.expand_dims(test_patch_1,axis=0),axis=0).astype(np.float32)
-                test_patch_1 = torch.from_numpy(test_patch_1).cuda()
-                test_patch_2 = image_2[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]]
-                test_patch_2 = np.expand_dims(np.expand_dims(test_patch_2,axis=0),axis=0).astype(np.float32)
-                test_patch_2 = torch.from_numpy(test_patch_2).cuda()
-                test_patch = torch.cat([test_patch_1, test_patch_2], dim=1)
+    # ---------------- SLIDING WINDOW GRID ----------------
+    sx = math.ceil((H_p - ph) / stride_xy) + 1
+    sy = math.ceil((W_p - pw) / stride_xy) + 1
+    sz = math.ceil((D_p - pd) / stride_z) + 1
 
-                with torch.no_grad():
-                    y, y_diff = model(test_patch)
+    # Score maps over spatial dims only (no channel here)
+    score_map = np.zeros((num_classes, H_p, W_p, D_p), dtype=np.float32)
+    cnt = np.zeros((H_p, W_p, D_p), dtype=np.float32)
+
+    score_map_diff = np.zeros((num_classes, H_p, W_p, D_p), dtype=np.float32)
+    cnt_diff = np.zeros((H_p, W_p, D_p), dtype=np.float32)
+
+    # ---------------- MAIN LOOP ----------------
+    model.eval()
+    with torch.no_grad():
+        for x in range(sx):
+            xs = min(stride_xy * x, H_p - ph)
+            for y in range(sy):
+                ys = min(stride_xy * y, W_p - pw)
+                for z in range(sz):
+                    zs = min(stride_z * z, D_p - pd)
+
+                    # Extract patch (keep channels)
+                    patch_1 = image_1[:, xs:xs + ph, ys:ys + pw, zs:zs + pd]  # (C, ph, pw, pd)
+                    patch_2 = image_2[:, xs:xs + ph, ys:ys + pw, zs:zs + pd]  # (C, ph, pw, pd)
+
+                    # (1, C, ph, pw, pd)
+                    patch_1 = patch_1.unsqueeze(0).float().to(device)
+                    patch_2 = patch_2.unsqueeze(0).float().to(device)
+
+                    # Concatenate along channel dim: (1, 2C, ph, pw, pd)
+                    test_patch = torch.cat([patch_1, patch_2], dim=1)
+
+                    # Model forward
+                    y, y_diff = model(test_patch)          # (1, num_classes, ph, pw, pd) each
                     y = F.softmax(y, dim=1)
                     y_diff = F.softmax(y_diff, dim=1)
-                y = y.cpu().data.numpy()
-                y_diff = y_diff.cpu().data.numpy()
-                y = y[0,1,:,:,:]
-                y_diff = y_diff[0,1,:,:,:]
-                score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
-                  = score_map[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + y
-                cnt[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
-                  = cnt[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + 1
-                score_map_diff[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
-                  = score_map_diff[:, xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + y_diff
-                cnt_diff[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] \
-                  = cnt_diff[xs:xs+patch_size[0], ys:ys+patch_size[1], zs:zs+patch_size[2]] + 1
 
-    # log_predictions_to_wandb(test_patch_1.cpu().numpy(), test_patch_2.cpu().numpy())
+                    # Take positive class (index 1) as prob map
+                    y_pos = y[:, 1]        # (1, ph, pw, pd) -> (ph, pw, pd)
+                    y_diff_pos = y_diff[:, 1]
 
-    score_map = score_map/np.expand_dims(cnt,axis=0)
-    label_map = (score_map[0]>0.5).astype(np.uint8)
-    
-    score_map_diff = score_map_diff/np.expand_dims(cnt_diff,axis=0)
-    label_map_diff = (score_map_diff[0]>0.5).astype(np.uint8)
+                    y_pos = y_pos.squeeze(0).cpu().numpy()
+                    y_diff_pos = y_diff_pos.squeeze(0).cpu().numpy()
+
+                    # Accumulate
+                    score_map[:, xs:xs + ph, ys:ys + pw, zs:zs + pd] += y_pos
+                    cnt[xs:xs + ph, ys:ys + pw, zs:zs + pd] += 1
+
+                    score_map_diff[:, xs:xs + ph, ys:ys + pw, zs:zs + pd] += y_diff_pos
+                    cnt_diff[xs:xs + ph, ys:ys + pw, zs:zs + pd] += 1
+
+    # ---------------- AVERAGE OVER OVERLAPS ----------------
+    # Avoid division by zero (shouldn't happen in practice)
+    cnt[cnt == 0] = 1
+    cnt_diff[cnt_diff == 0] = 1
+
+    score_map = score_map / cnt[None, ...]
+    score_map_diff = score_map_diff / cnt_diff[None, ...]
+
+    # Binary labels (threshold 0.5 on class 0 since we stored y_pos into score_map[0])
+    label_map = (score_map[0] > 0.5).astype(np.uint8)
+    label_map_diff = (score_map_diff[0] > 0.5).astype(np.uint8)
+
+    # ---------------- REMOVE PADDING ----------------
     if add_pad:
-        label_map = label_map[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-        score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-        label_map_diff = label_map_diff[wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-        score_map_diff = score_map_diff[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h,dl_pad:dl_pad+d]
-    return label_map, score_map, label_map_diff, score_map, score_map_diff
+        h_start = hl_pad
+        h_end = hl_pad + H0
+        w_start = wl_pad
+        w_end = wl_pad + W0
+        d_start = dl_pad
+        d_end = dl_pad + D0
+
+        label_map = label_map[h_start:h_end, w_start:w_end, d_start:d_end]
+        score_map = score_map[:, h_start:h_end, w_start:w_end, d_start:d_end]
+
+        label_map_diff = label_map_diff[h_start:h_end, w_start:w_end, d_start:d_end]
+        score_map_diff = score_map_diff[:, h_start:h_end, w_start:w_end, d_start:d_end]
+
+    return label_map, label_map_diff, score_map, score_map_diff
 
 
 def calculate_metric_percase(pred, gt):
