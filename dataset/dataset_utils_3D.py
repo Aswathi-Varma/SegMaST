@@ -117,7 +117,7 @@ def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view
         for patient in nonzero_patient_keys:
             _data_dir_nonzero_paths.append(nonzero_patients[patient])
 
-    return _data_dir_paths, _data_dir_zero_paths, _data_dir_nonzero_paths
+    return _data_dir_paths
 
 def create_folders(data, label, timestep_path, modality=None):
 
@@ -143,7 +143,8 @@ def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
         
         if os.path.exists(os.path.join(patient_path, base_path)):
             #continue
-            shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
+            #shutil.rmtree(os.path.join(patient_path, base_path), ignore_errors=True)
+            print(f'Overwriting existing preprocessed data for patient {patient}.')
         
         timepoints = ['tp1', 'tp2']
         timepoints.sort()
@@ -157,7 +158,7 @@ def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
                 print("data shape:", data.shape)
 
             # Create folders and save images
-            create_folders(np.array(data), timestep_path=os.path.join(patient_path, base_path, str(timestep)), label=None)
+            # create_folders(np.array(data), timestep_path=os.path.join(patient_path, base_path, str(timestep)), label=None)
             
 
             label_diff_path = f'{patient_path}/{patient}/sub-{patient}_space-mni_seg.nii.gz'

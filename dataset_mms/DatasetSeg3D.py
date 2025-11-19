@@ -17,7 +17,7 @@ class DatasetSeg(Dataset):
         self.dim = dim
         self.phase = phase
 
-        self.data_dir_paths, self.data_dir_zero_paths, self.data_dir_nonzero_paths = retrieve_data_dir_paths_3D(
+        self.data_dir_paths, self.zero_paths, self.nonzero_paths = retrieve_data_dir_paths_3D(
             data_dir, datalist, phase, self.preprocess, self.mode, view, fold
         )
     def __len__(self):
@@ -50,7 +50,7 @@ class DatasetSeg(Dataset):
                     
                     if tp_idx == 0:  # First timepoint
                         lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64)
-                    elif tp_idx == 1:  # Second timepoint
+                    if tp_idx == 1:  # Second timepoint
                         lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64)
                     
                     x.append(img)

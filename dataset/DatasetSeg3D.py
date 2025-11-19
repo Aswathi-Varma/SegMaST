@@ -21,7 +21,7 @@ class DatasetSeg(Dataset):
         self.dim = dim
         self.phase = phase
 
-        self.data_dir_paths, self.data_dir_zero_paths, self.data_dir_nonzero_paths = retrieve_data_dir_paths_3D(
+        self.data_dir_paths = retrieve_data_dir_paths_3D(
             data_dir, datalist, phase, self.preprocess, self.mode, view
         )
 

@@ -12,19 +12,14 @@ class DualHeadDynUNet(nn.Module):
             "strides": (1, 2, 2, 2, 2),
         }
 
-        filters = (32, 64, 128, 256, 512)
-
-
         self.backbone = DynUNet(
             spatial_dims=3,
             in_channels=args.in_chans,
-            out_channels=args.out_channels,
+            out_channels=args.out_channels,  # Intermediate out_channels
             kernel_size=encoderSettings["kernel_size"],
             strides=encoderSettings["strides"],
             upsample_kernel_size=encoderSettings["upsample_kernel_size"],
-            filters=filters,
         )
-
         
         # Define two separate output heads
         self.head1 = nn.Conv3d(args.out_channels, args.out_channels, kernel_size=1)

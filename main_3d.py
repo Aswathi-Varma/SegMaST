@@ -9,6 +9,7 @@ import time
 import nibabel
 import numpy as np
 import torch
+import torch.nn as nn
 from timm.optim import optim_factory
 import argparse
 from torch.utils.tensorboard import SummaryWriter
@@ -32,7 +33,9 @@ from model.SegFormer3D import SegFormer3D
 from monai.networks.nets.swin_unetr import SwinUNETR
 from utils.metrics import calculate_metric_percase
 import pandas as pd
-sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/output_swin.log", "w")
+from model.difference_weighting.longi_unet_difference_weighting import LongiUNetDiffWeighting
+from model.difference_weighting.longi_unet import LongiUNet
+sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet-inf.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -97,7 +100,7 @@ def get_args_parser():
         "--in_channels_old", default=2, type=int, help="Number of channels in the input"
     )
     parser.add_argument(
-        "--in_chans", default=2, type=int, help="Number of channels in the input"
+        "--in_chans", default=1, type=int, help="Number of channels in the input"
     )
     parser.add_argument(
         "--out_channels", default=2, type=int, help="Number of channels in the output"
@@ -106,12 +109,12 @@ def get_args_parser():
         "--batch_size", default=4, type=int, help="Batch size for training"
     )
     parser.add_argument(
-        "--patch_size", default=64, type=int, help="Patch size for aug"
+        "--patch_size", default=80, type=int, help="Patch size for aug"
     )
     parser.add_argument(
         "--blr",
         type=float,
-        default=1e-2,
+        default=5e-3,
         metavar="LR",
         help="learning rate (base lr)",
     )
@@ -131,7 +134,7 @@ def get_args_parser():
         help="lower lr bound for cyclic schedulers that hit 0",
     )
     parser.add_argument(
-        "--epochs", default=1000, type=int, help="Number of epochs to train"
+        "--epochs", default=1500, type=int, help="Number of epochs to train"
     )
     parser.add_argument(
         "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
@@ -155,7 +158,7 @@ def get_args_parser():
         help="path to indices",
     )
 
-    parser.add_argument("--num_workers", default=0, type=int)
+    parser.add_argument("--num_workers", default=8, type=int)
     parser.add_argument(
         "--pin_mem",
         action="store_true",
@@ -167,17 +170,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynswin/checkpoints/",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dyndw_8m/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/swin",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/swin",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet",
         help="path where to save",
     )
     parser.add_argument(
@@ -318,12 +321,25 @@ def get_crop_size(original_size, max_dim):
 
 # Initialize new model
 def get_network_new(args):
-    # model = DynUNet(args=args)
-    model = SwinUNETR(
-        img_size=(args.patch_size, args.patch_size, args.patch_size),
-        in_channels=args.in_chans,
-        out_channels=args.out_channels,
-    )
+    # Initialize model
+    model = LongiUNet(
+        input_channels=args.in_chans,
+        num_classes=args.out_channels,
+        dual_head=False,
+        backbone_class_name="dynamic_network_architectures.architectures.unet.PlainConvUNet",
+        n_stages=5,
+        features_per_stage=[24, 48, 96, 192, 256],
+        conv_op=nn.Conv3d,
+        kernel_sizes=[[3,3,3]]*5,
+        strides=[[1,1,1], [2,2,2], [2,2,2], [2,2,2], [2,2,2]],
+        n_conv_per_stage=2,
+        n_conv_per_stage_decoder=2,
+        conv_bias=True,
+        norm_op=nn.InstanceNorm3d,
+        dropout_op=None,
+        nonlin=nn.LeakyReLU,
+        deep_supervision=False  # Set True if you want auxiliary outputs
+    ).cuda()
     return model.to(args.device)
 
 
@@ -363,7 +379,7 @@ def train_one_epoch(
         samples = samples.to(device, non_blocking=True)
         targets_diff = targets_diff.to(device, non_blocking=True)
         
-        with torch.cuda.amp.autocast(enabled=False):
+        with torch.cuda.amp.autocast(enabled=True):
             outputs_diff = model(samples)
             loss = criterion(outputs_diff, targets_diff)
 
@@ -385,7 +401,7 @@ def train_one_epoch(
         if (data_iter_step + 1) % accum_iter == 0:
             optimizer.zero_grad()
 
-        torch.cuda.synchronize()
+        # torch.cuda.synchronize()
         
         metric_logger.update(loss=loss_value)
         
@@ -404,23 +420,23 @@ def train_one_epoch(
             log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
-        # Convert to binary masks for logging
-        label = torch.argmax(targets_diff, dim=1)
-        pred = torch.argmax(outputs_diff, dim=1)
-        image_1, image_2 = samples[:,0], samples[:,1]
+        # #Convert to binary masks for logging
+        # label = torch.argmax(targets_diff, dim=1)
+        # pred = torch.argmax(outputs_diff, dim=1)
+        # image_1, image_2 = samples[:,0], samples[:,1]
         
-        sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
+        # sample_dict = {'image_1': image_1, 'image_2': image_2, 'label': label, 'pred': pred}
         
-        if (data_iter_step + 1) % (64 * accum_iter) == 0:
-            log_predictions_to_wandb(
-                    samples=sample_dict,
-                    step_name="train_images",
-                    epoch=epoch,
-                    )
+        # if (data_iter_step + 1) % (2 * accum_iter) == 0:
+        #     log_predictions_to_wandb(
+        #             samples=sample_dict,
+        #             step_name="train_images",
+        #             epoch=epoch,
+        #             )
 
         del samples, targets_diff
         sys.stdout.flush()
-        torch.cuda.empty_cache()
+        # torch.cuda.empty_cache()
 
     # Synchronize metrics between processes
     metric_logger.synchronize_between_processes()
@@ -455,7 +471,7 @@ def evaluate(data_loader, model, device, model_type):
         target_diff = target_diff.to(device, non_blocking=True)
         
         # Compute output 
-        with torch.cuda.amp.autocast(enabled=False):
+        with torch.cuda.amp.autocast(enabled=True):
             # output_diff = sliding_window_inference(
             #     images, roi_size=(80,80,80), sw_batch_size=4, predictor=model, overlap=0.5
             # )
@@ -527,7 +543,7 @@ def evaluate_test(data_loader, model, device, args):
             target_diff = target_diff.to(device)
 
             # Perform 3D inference
-            output_diff, _ = test_patch.test_single_case_all(
+            output_diff, _ = test_patch.test_single_case_3d(
                 model, 
                 data[0, 0].cpu(), 
                 data[0, 1].cpu(), 
@@ -764,82 +780,82 @@ def main(args):
         pin_memory=args.pin_mem,
     )
 
-    # Load model and pretrained weights
-    model_ = get_network_new(args).to(device)
-    model_without_ddp = model_
-    num_params = sum(p.numel() for p in model_.parameters()) / 10**6
-    print(f"Model size: {num_params:.2f}M")
+    # # Load model and pretrained weights
+    # model_ = get_network_new(args).to(device)
+    # model_without_ddp = model_
+    # num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+    # print(f"Model size: {num_params:.2f}M")
     
-    eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
+    # eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-    if args.lr is None:  # only base_lr is specified
-            args.lr = args.blr * eff_batch_size / 256
+    # if args.lr is None:  # only base_lr is specified
+    #         args.lr = args.blr * eff_batch_size / 256
 
-    print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
-    print("actual lr: %.2e" % args.lr)
+    # print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+    # print("actual lr: %.2e" % args.lr)
 
-    param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
-    optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
-    loss_scaler = NativeScaler()
+    # param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+    # optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+    # loss_scaler = NativeScaler()
 
-    criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
+    # criterion = CustomDiceLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
 
-    loss_scaler = NativeScaler()
+    # loss_scaler = NativeScaler()
 
-    log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
-    log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+    # log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+    # log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
 
-    print(f"Training for {args.epochs} epochs")
-    start_time = time.time()
-    max_dice, min_loss = 0, torch.inf
+    # print(f"Training for {args.epochs} epochs")
+    # start_time = time.time()
+    # max_dice, min_loss = 0, torch.inf
 
-    for epoch in range(args.epochs):
-        train_stats = train_one_epoch(
-            model_,
-            criterion,
-            train_dataloader,
-            optimizer,
-            device,
-            epoch,
-            loss_scaler,
-            args.clip_grad,
-            log_writer=log_writer_train,
-            args=args,
-            mix_up_fn=None,
-        )
+    # for epoch in range(args.epochs):
+    #     train_stats = train_one_epoch(
+    #         model_,
+    #         criterion,
+    #         train_dataloader,
+    #         optimizer,
+    #         device,
+    #         epoch,
+    #         loss_scaler,
+    #         args.clip_grad,
+    #         log_writer=log_writer_train,
+    #         args=args,
+    #         mix_up_fn=None,
+    #     )
 
-        model_.eval()
-        dice_sample = test_patch.var_all_case(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+    #     model_.eval()
+    #     dice_sample = test_patch.var_all_case_3d(model_, loader=test_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
 
-        print(f"Dice diff - Val: {dice_sample:.6f}")
+    #     print(f"Dice diff - Val: {dice_sample:.6f}")
 
-        max_dice = select_best_model(
-            args=args,
-            epoch=epoch,
-            loss_scaler=loss_scaler,
-            max_val=max_dice,
-            model=model_,
-            optimizer=optimizer,
-            cur_val=dice_sample,
-            model_name="best_dice_model",
-            output_dir=output_dir,
-        )
+    #     max_dice = select_best_model(
+    #         args=args,
+    #         epoch=epoch,
+    #         loss_scaler=loss_scaler,
+    #         max_val=max_dice,
+    #         model=model_,
+    #         optimizer=optimizer,
+    #         cur_val=dice_sample,
+    #         model_name="best_dice_model",
+    #         output_dir=output_dir,
+    #     )
 
-        log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
-        log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
+    #     log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+    #     log_writer_train.add_scalar("ft/val_dice", dice_sample, epoch)
 
-        if misc.is_main_process():
-            log_writer_train.flush()
-            log_stats = {
-                **{f"train_{k}": v for k, v in train_stats.items()},
-                "epoch": epoch,
-            }
-            with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
-                f.write(json.dumps(log_stats) + "\n")
+    #     if misc.is_main_process():
+    #         log_writer_train.flush()
+    #         log_stats = {
+    #             **{f"train_{k}": v for k, v in train_stats.items()},
+    #             "epoch": epoch,
+    #         }
+    #         with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+    #             f.write(json.dumps(log_stats) + "\n")
 
-    total_time = time.time() - start_time
-    print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
-    del model_, optimizer, criterion, loss_scaler
+    # total_time = time.time() - start_time
+    # print(f"Training completed in: {str(datetime.timedelta(seconds=int(total_time)))}")
+    # del model_, optimizer, criterion, loss_scaler
 
     # Test phase
     model = get_network_new(args).to(device)
@@ -910,6 +926,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    wandb.init(project="seg-ms", name="swin", group="msseg2", config=args, sync_tensorboard=True)
+    #wandb.init(project="seg-ms", name="dw_8m", group="msseg2", config=args, sync_tensorboard=True)
     main(args)
     wandb.finish()

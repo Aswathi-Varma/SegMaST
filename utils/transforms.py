@@ -142,6 +142,304 @@ class MS(Dataset):
         return sample
 
 # --------- 3D helpers ---------
+def random_rot_flip_cross(image, label):
+    """Single image rotation and flip (train/val)."""
+    k = np.random.randint(0, 4)
+    image = np.rot90(image, k)
+    label = np.rot90(label, k)
+    axis = np.random.randint(0, 2)
+    image = np.flip(image, axis=axis).copy()
+    label = np.flip(label, axis=axis).copy()
+    return image, label
+
+
+def random_rotate_cross(image, label):
+    """Single image rotation (train/val)."""
+    angle = np.random.randint(-20, 20)
+    image = ndimage.rotate(image, angle, order=0, reshape=False)
+    label = ndimage.rotate(label, angle, order=0, reshape=False)
+    return image, label
+
+ 
+def get_monai_transforms_3d_cross(mode: str):
+    """
+    MONAI transforms for cross-sectional training + longitudinal testing.
+
+    Train: single image (C, H, W, D) + single label
+    Val:   single image + single label
+    Test:  dual image (2C, H, W, D) + three labels (label_1, label_2, label_diff)
+    """
+    if mode == "train":
+        t = [
+            # ===== SPATIAL TRANSFORMS (3D) =====
+            RandFlipd(
+                keys=["image", "label"],
+                spatial_axis=[0, 1, 2],
+                prob=0.5,
+            ),
+            RandRotate90d(
+                keys=["image", "label"],
+                prob=0.5,
+                max_k=3,
+            ),
+            RandAffined(
+                keys=["image", "label"],
+                prob=0.3,
+                rotate_range=(np.pi/12, np.pi/12, np.pi/12),
+                scale_range=(0.1, 0.1, 0.1),
+                mode=["bilinear", "nearest"],
+                padding_mode="border",
+            ),
+            RandGridDistortiond(
+                keys=["image", "label"],
+                prob=0.3,
+                distort_limit=(-0.03, 0.03),
+                mode=["bilinear", "nearest"],
+                padding_mode="border",
+            ),
+
+            # ===== INTENSITY TRANSFORMS =====
+            RandGaussianNoised(keys=["image"], std=0.05, prob=0.3),
+            RandGaussianSmoothd(
+                keys=["image"],
+                sigma_x=(0.5, 1.5),
+                sigma_y=(0.5, 1.5),
+                sigma_z=(0.5, 1.5),
+                prob=0.3,
+            ),
+            RandAdjustContrastd(keys=["image"], prob=0.3, gamma=(0.7, 1.3)),
+            RandHistogramShiftd(keys=["image"], prob=0.2, num_control_points=5),
+            RandGibbsNoised(keys=["image"], prob=0.2, alpha=(0.0, 0.1)),
+            RandKSpaceSpikeNoised(keys=["image"], prob=0.2, intensity_range=(5, 15)),
+
+            # ===== FINAL CLEANUP =====
+            SqueezeDimd(keys=["label"], dim=0),
+            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
+            EnsureTyped(keys=["image", "label"], data_type="numpy"),
+        ]
+
+    elif mode == "val":
+        t = [
+            SqueezeDimd(keys=["label"], dim=0),
+            CastToTyped(keys=["image", "label"], dtype=(np.float32, np.float32)),
+            EnsureTyped(keys=["image", "label"], data_type="numpy"),
+        ]
+
+    elif mode == "test":
+        # Test: THREE labels for longitudinal evaluation
+        label_keys = ["label_1", "label_2", "label_diff"]
+        t = [
+            SqueezeDimd(keys=label_keys, dim=0),
+            CastToTyped(
+                keys=["image"] + label_keys,
+                dtype=(np.float32, np.float32, np.float32, np.float32),
+            ),
+            EnsureTyped(
+                keys=["image"] + label_keys,
+                data_type="numpy",
+            ),
+        ]
+
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+
+    return Compose(t)
+
+
+class WeightCrop_cross(object):
+    """
+    Random 3D crop for single label training.
+    - image: (C, H, W, D) where C = modalities (e.g., 2)
+    - label: (H, W, D)
+
+    Prioritizes label regions; if empty: random crop.
+    """
+
+    def __init__(self, output_size):
+        if isinstance(output_size, int):
+            self.output_size = (output_size, output_size, output_size)
+        else:
+            assert len(output_size) == 3, "output_size must be (H, W, D)"
+            self.output_size = tuple(output_size)
+
+    def __call__(self, sample):
+        image, label = (
+            sample['image'],    # (C, H, W, D)
+            sample['label'],    # (H, W, D)
+        )
+
+        C, H, W, D = image.shape
+        out_h, out_w, out_d = self.output_size
+
+        # ---------------- PAD IF NEEDED ----------------
+        if H <= out_h or W <= out_w or D <= out_d:
+            ph = max((out_h - H) // 2 + 3, 0)
+            pw = max((out_w - W) // 2 + 3, 0)
+            pd = max((out_d - D) // 2 + 3, 0)
+
+            pad_img = ((0, 0), (ph, ph), (pw, pw), (pd, pd))
+            image = np.pad(image, pad_img, mode='constant', constant_values=0)
+
+            pad_lbl = ((ph, ph), (pw, pw), (pd, pd))
+            label = np.pad(label, pad_lbl, mode='constant', constant_values=0)
+
+            _, H, W, D = image.shape
+
+        # ---------------- CHOOSE CROP CENTER ----------------
+        if label.sum() > 0:
+            ys, xs, zs = np.nonzero(label)
+            num_label_vox = ys.shape[0]
+            center_index = np.random.randint(0, num_label_vox)
+            cy, cx, cz = ys[center_index], xs[center_index], zs[center_index]
+
+            h_half = np.random.randint(-10, 10) + out_h // 2
+            w_half = np.random.randint(-10, 10) + out_w // 2
+            d_half = np.random.randint(-10, 10) + out_d // 2
+
+            miny = max(cy - h_half, 0)
+            minx = max(cx - w_half, 0)
+            minz = max(cz - d_half, 0)
+
+            maxy = miny + out_h
+            maxx = minx + out_w
+            maxz = minz + out_d
+
+            if maxy > H:
+                maxy = H
+                miny = max(0, maxy - out_h)
+            if maxx > W:
+                maxx = W
+                minx = max(0, maxx - out_w)
+            if maxz > D:
+                maxz = D
+                minz = max(0, maxz - out_d)
+        else:
+            miny = np.random.randint(0, H - out_h + 1)
+            minx = np.random.randint(0, W - out_w + 1)
+            minz = np.random.randint(0, D - out_d + 1)
+
+            maxy = miny + out_h
+            maxx = minx + out_w
+            maxz = minz + out_d
+
+        # ---------------- APPLY CROP ----------------
+        image_c = image[:, miny:maxy, minx:maxx, minz:maxz]
+        label_c = label[miny:maxy, minx:maxx, minz:maxz]
+
+        assert label_c.shape == self.output_size, \
+            f"Got {label_c.shape}, expected {self.output_size}"
+
+        return {
+            'image': image_c,
+            'label': label_c,
+        }
+
+
+class ToTensor_cross(object):
+    """
+    Convert ndarrays to Tensors.
+    
+    Train/Val: image (C, H, W, D), label (H, W, D)
+    Test: image_1, image_2 (C, H, W, D each), label_1, label_2, label_diff (H, W, D each)
+    """
+    def __call__(self, sample):
+        out = {}
+        
+        # Train/Val: single image
+        if 'image' in sample:
+            out['image'] = torch.from_numpy(sample['image'].astype(np.float32))
+        
+        # Test: dual images
+        if 'image_1' in sample:
+            out['image_1'] = torch.from_numpy(sample['image_1'].astype(np.float32))
+        if 'image_2' in sample:
+            out['image_2'] = torch.from_numpy(sample['image_2'].astype(np.float32))
+
+        # Single label (train/val)
+        if 'label' in sample and sample['label'] is not None:
+            out['label'] = torch.from_numpy(sample['label'].astype(np.int64)).long()
+
+        # Multi-label (test)
+        for key in ['label_1', 'label_2', 'label_diff']:
+            if key in sample and sample[key] is not None:
+                out[key] = torch.from_numpy(sample[key].astype(np.int64)).long()
+
+        return out
+
+
+class ApplyMonai_A_cross:
+    def __init__(self, mode: str):
+        self.tfm = get_monai_transforms_3d_cross(mode)
+
+    def __call__(self, sample):
+        if isinstance(sample, dict):
+            return self.tfm(sample)
+        else:
+            raise ValueError(f"Unexpected sample structure: type={type(sample)}")
+
+
+class RestructureSample_cross:
+    """
+    FOR TEST ONLY: Restructure dual-image input.
+    - image: (4, H, W, D) -> split into image_1, image_2
+    - labels: keep label_1, label_2, label_diff as-is
+    """
+    def __call__(self, sample):
+        image = sample['image']  # (4, H, W, D) or (2C, H, W, D)
+        
+        # Split along channel axis
+        image_1, image_2 = np.split(image, 2, axis=0)  # Each (2, H, W, D)
+
+        out = {
+            'image_1': image_1,
+            'image_2': image_2,
+        }
+
+        # Copy all three labels
+        for key in ['label_1', 'label_2', 'label_diff']:
+            if key in sample:
+                out[key] = sample[key]
+
+        return out
+
+
+def get_transforms_cross(mode, patch_size):
+    """
+    Cross-sectional training + longitudinal testing transforms.
+
+    Train: single image + single label + augmentation + crop
+    Val: single image + single label (no augmentation)
+    Test: dual images + three labels (no augmentation, full volume)
+    """
+    if mode == "train":
+        transform = transforms.Compose([
+            ApplyMonai_A_cross(mode="train"),
+            WeightCrop_cross(patch_size),
+            ToTensor_cross(),
+        ])
+        
+    elif mode == "val":
+        transform = transforms.Compose([
+            ApplyMonai_A_cross(mode="val"),
+            ToTensor_cross(),
+        ])
+        
+    elif mode == "test":
+        transform = transforms.Compose([
+            ApplyMonai_A_cross(mode="test"),
+            RestructureSample_cross(),  # Split into image_1, image_2
+            ToTensor_cross(),
+        ])
+        
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
+
+    return transform
+
+
+
+
+# --------- 3D helpers ---------
 def random_rot_flip_mms(image_1, image_2, label):
     k = np.random.randint(0, 4)
     image_1 = np.rot90(image_1, k)

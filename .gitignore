@@ -10,3 +10,4 @@ segmast/
 swin/
 tmp/
 output_dir*/
+wandb/

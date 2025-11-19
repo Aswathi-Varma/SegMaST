@@ -58,7 +58,6 @@ class CustomDiceFocalLoss3D(nn.Module):
         # Detect samples with foreground in target_diff
         # Assumes channel 0 = background
         has_fg = (target_diff[:, 1:].sum(dim=(1, 2, 3, 4)) > 0)  # [B]
-
         loss_nonzero = loss_diff[has_fg]
         loss_zero    = loss_diff[~has_fg]
 
@@ -109,7 +108,7 @@ class CustomDiceLoss3D(nn.Module):
                         lambda_dice=1.0,
                         lambda_focal=0.5,
                         gamma=2.0,
-                        smooth_nr=0.0,
+                        smooth_nr=1e-5,
                         smooth_dr=1e-5,
                         ).to(device)
 
