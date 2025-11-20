@@ -5,7 +5,7 @@ from dataset_ucsf.dataset_utils import retrieve_data_dir_paths, Phase, Mode
 import h5py
 from monai.data import Dataset
 from einops import rearrange
-
+import torch.nn.functional as F
 # Define the MONAI-compatible dataset class
 class DatasetSeg(Dataset):
     def __init__(self, data_dir, datalist, phase=Phase.TRAIN, transforms=None, preprocess=False, view=None, fold=None):
@@ -31,71 +31,53 @@ class DatasetSeg(Dataset):
         volume = (volume - min_val) / (max_val - min_val)
         return 2 * volume - 1
 
-    def __getitem__(self, item):
-        if self.phase == 'train' or self.phase == 'val':
-            # Training mode: Use paths
-            timepoint_paths = item
-        elif self.phase == 'test':
-            # Testing mode: Use index
-            idx = item
-            timepoint_paths = self.data_dir_paths[idx]
-        else:
-            raise ValueError("Invalid phase. Phase must be 'train' 'val' or 'test'.")
-        
-        x_list, diff_list = [], []
-        label = None
-        c = len(self.modalities)
+    def __getitem__(self, idx):
+            x, labels = [], []
+            
+            if self.mode == Mode.STATIC:
+                    # Load static 3D image and label
+                    img_path = os.path.join(self.data_dir_paths[idx], 'img.npy')
+                    lbl_path = os.path.join(self.data_dir_paths[idx], 'label.npy')
+                    lbl_diff_path = os.path.join(self.data_dir_paths[idx], 'label_diff.npy')
+                    x = torch.as_tensor(np.load(img_path))
+                    label = torch.as_tensor(np.load(lbl_path), dtype=torch.int64)
+                    label_diff = torch.as_tensor(np.load(lbl_diff_path), dtype=torch.int64)
 
-        # Load all available timepoints
-        for tp_idx, tp_path in enumerate(timepoint_paths):
-            tp_data = []  # Temporary storage for modalities of a single timepoint
-            label_diff = None
+            elif self.mode == Mode.LONGITUDINAL:
+                    # Load longitudinal 3D images and labels across timepoints
+                    for tp_idx, tp_path in enumerate(self.data_dir_paths[idx]):
+                        img = torch.as_tensor(np.load(os.path.join(tp_path, 'img.npy')))
+                        img = self._normalize_data(img)
+                        
+                        if tp_idx == 0:  # First timepoint
+                            lbl = torch.as_tensor(np.load(os.path.join(tp_path, 'label.npy')), dtype=torch.int64)
+                        if tp_idx == 1:  # Second timepoint
+                            lbl_diff = torch.as_tensor(np.load(os.path.join(tp_path, 'label_diff.npy')), dtype=torch.int64)
+                        
+                        x.append(img)
 
-            for modality in self.modalities:
-                with h5py.File(os.path.join(tp_path, f'{modality}.h5'), 'r') as f:
-                    data = f['data'][()]
-                    tp_data.append(data)
+                    # Concatenate x and labels along 1st dimension
+                    x = torch.cat(x, dim=0).to(torch.float32)
+            else:
+                    raise ValueError("Invalid mode")
 
-                    # Load label_diff exepct for the first timepoint
-                    if tp_idx > 0 and label_diff is None:
-                        label_diff = torch.as_tensor(f['label_diff'][()], dtype=torch.int64)
+            sample = {"image": x, "label_1": lbl.unsqueeze(0), "label_2": lbl_diff.unsqueeze(0)}
+            
+            # Apply optional transformations
+            if self.transforms is not None:
+                sample = self.transforms(sample)
+                
+            img0 = sample["image_1"]
+            img1 = sample["image_2"]
+            x = torch.cat([img0, img1], dim=0)  # (2C, H, W, D)
+            
+            label = F.one_hot(sample["label"], num_classes=2).permute(3, 0, 1, 2).contiguous().float()
+            label_diff = F.one_hot(sample["label_diff"], num_classes=2).permute(3, 0, 1, 2).contiguous().float()
 
-                    # Load label for the first timepoint only
-                    if label is None:
-                        label = torch.as_tensor(f['label'][()], dtype=torch.int64)
-
-            # Stack modalities for the current timepoint
-            tp_data = torch.as_tensor(np.stack(tp_data, axis=0))
-            x_list.append(tp_data)
-            diff_list.append(label_diff) if tp_idx > 0 else None
-
-        # Concatenate data and label differences across timepoints
-        x = torch.cat(x_list, dim=0).squeeze()  # Shape: [n * c, h, w]
-        diff_mask = torch.cat(diff_list, dim=0)  # Shape: [n-1, h, w]
-
-        # One-hot encode the label
-        label = torch.nn.functional.one_hot(label, num_classes=2).permute(2, 0, 1)
-        diff_mask = torch.nn.functional.one_hot(diff_mask, num_classes=2).permute(2, 0, 1)
-
-        # Apply optional transformations
-        if self.transforms is not None:
-            transformed = self.transforms({"image": x, "label_1": label, "label_2": diff_mask})
-            x, label, diff_mask = transformed["image"], transformed["label_1"], transformed["label_2"]
-
-        # Separate timepoints and modalities if `sep_times` is True
-        if self.sep_times:
-            x = rearrange(x, '(n c) h w -> n c h w', c=c)
-            #diff_mask = rearrange(diff_mask, '(n c) h w -> n c h w', c=1)
-        diff_mask = diff_mask.unsqueeze(0)
-        label = label.unsqueeze(0)
-
-        # Normalize data
-        x = self._normalize_data(x)
-
-        return x, label, diff_mask
+            return x, label, label_diff
 
 
 
-        
+            
 
 

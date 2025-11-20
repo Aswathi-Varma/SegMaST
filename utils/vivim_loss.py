@@ -141,7 +141,7 @@ class CustomDiceLoss3D(nn.Module):
         return loss_zero.mean() if loss_zero.numel() else loss.mean()
 
 class CustomDiceFocalLoss(nn.Module):
-    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=8):
+    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=16):
         """
         Custom Dice-Focal Loss for models with two output heads.
         
@@ -265,51 +265,51 @@ class SimpleDiceFocalLoss(nn.Module):
         total_loss = loss1 + loss2
         return total_loss, loss1, loss2
 
-class CustomDiceFocalLoss(nn.Module):
-    def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=10):
-        """
-        Custom Dice-Focal Loss for models with two output heads.
+# class CustomDiceFocalLoss(nn.Module):
+#     def __init__(self, include_background=True, softmax=True, reduction='none', device='cuda:0', num_zero=10):
+#         """
+#         Custom Dice-Focal Loss for models with two output heads.
         
-        Args:
-            include_background (bool): Whether to include background class in loss computation.
-            softmax (bool): Whether to apply softmax.
-            reduction (str): Reduction type ('none' for sample-wise computation).
-            device (str): Device to run the loss function on.
-            num_zero (int): Number of zero-loss elements to retain in loss2.
-        """
-        super(CustomDiceFocalLoss, self).__init__()
-        self.dice_focal_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
-        self.num_zero = num_zero
+#         Args:
+#             include_background (bool): Whether to include background class in loss computation.
+#             softmax (bool): Whether to apply softmax.
+#             reduction (str): Reduction type ('none' for sample-wise computation).
+#             device (str): Device to run the loss function on.
+#             num_zero (int): Number of zero-loss elements to retain in loss2.
+#         """
+#         super(CustomDiceFocalLoss, self).__init__()
+#         self.dice_focal_loss = DiceFocalLoss(include_background=include_background, softmax=softmax, reduction='none').to(device)
+#         self.num_zero = num_zero
 
-    def forward(self, output, output_diff, target, target_diff):
-        output = output.squeeze()
-        output_diff = output_diff.squeeze()
-        target = target.squeeze()
-        target_diff = target_diff.squeeze()
+#     def forward(self, output, output_diff, target, target_diff):
+#         output = output.squeeze()
+#         output_diff = output_diff.squeeze()
+#         target = target.squeeze()
+#         target_diff = target_diff.squeeze()
 
-        loss1 = self.dice_focal_loss(output, target)  # Shape: [batch_size, ...]
-        loss2 = self.dice_focal_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
+#         loss1 = self.dice_focal_loss(output, target)  # Shape: [batch_size, ...]
+#         loss2 = self.dice_focal_loss(output_diff, target_diff)  # Shape: [batch_size, ...]
 
-        # assuming channel 1 is lesion / progression
-        fg = target_diff[:, 1, ...]                      # [B, H, W] or [B, D, H, W]
-        mask = (fg.sum(dim=tuple(range(1, fg.ndim))) > 0)  # [B], True if any lesion
+#         # assuming channel 1 is lesion / progression
+#         fg = target_diff[:, 1, ...]                      # [B, H, W] or [B, D, H, W]
+#         mask = (fg.sum(dim=tuple(range(1, fg.ndim))) > 0)  # [B], True if any lesion
 
-        # Separate nonzero and zero elements
-        loss2_nonzero = loss2[mask]  # Loss values where target_diff has nonzero elements
-        loss2_zero = loss2[~mask]  # Loss values where target_diff is all zeros
+#         # Separate nonzero and zero elements
+#         loss2_nonzero = loss2[mask]  # Loss values where target_diff has nonzero elements
+#         loss2_zero = loss2[~mask]  # Loss values where target_diff is all zeros
 
-        # Retain `num_zero` elements from zero-loss samples (randomly selected)
-        if loss2_zero.numel() > self.num_zero:
-            zero_indices = torch.randperm(loss2_zero.shape[0])[:self.num_zero]
-            loss2_zero = loss2_zero[zero_indices]
+#         # Retain `num_zero` elements from zero-loss samples (randomly selected)
+#         if loss2_zero.numel() > self.num_zero:
+#             zero_indices = torch.randperm(loss2_zero.shape[0])[:self.num_zero]
+#             loss2_zero = loss2_zero[zero_indices]
 
-        # Combine filtered loss2 values
-        loss2_filtered = torch.cat([loss2_nonzero, loss2_zero], dim=0) if loss2_zero.numel() > 0 else loss2_nonzero
+#         # Combine filtered loss2 values
+#         loss2_filtered = torch.cat([loss2_nonzero, loss2_zero], dim=0) if loss2_zero.numel() > 0 else loss2_nonzero
 
-        # Aggregate losses properly
-        total_loss = loss1.mean() + (loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0)
+#         # Aggregate losses properly
+#         total_loss = loss1.mean() + (loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0)
 
-        return total_loss, loss1.mean(), loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0
+#         return total_loss, loss1.mean(), loss2_filtered.mean() if loss2_filtered.numel() > 0 else 0
 
 
     

@@ -2973,3 +2973,741 @@
 2025-11-14 20:19:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft/events.out.tfevents.1763146830.aswathi-AS-5014A-TT.41228.0
 2025-11-14 20:19:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir/dynunet/val_ft/events.out.tfevents.1763146830.aswathi-AS-5014A-TT.41228.1
 2025-11-14 20:19:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir/dynunet/train_ft/events.out.tfevents.1763146830.aswathi-AS-5014A-TT.41228.0
+2025-11-20 15:43:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:43:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:43:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:43:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:47 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:48 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:44:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:44:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:44:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:36 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:37 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:45:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:45:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:45:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:26 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:46:26 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:46:26 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:46:26 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:46:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:26 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:46:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:46:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:46:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:15 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:16 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:47:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:47:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:18 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:19 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:20 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:21 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:22 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:23 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:24 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:25 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:26 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:27 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:28 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:29 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:30 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:31 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:32 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:33 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:34 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:35 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:36 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:37 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:38 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:39 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:40 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:41 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:42 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:43 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:44 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:45 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:46 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:47 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:48 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:49 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:50 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:51 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:52 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:53 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:54 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:55 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:56 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:57 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:58 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:47:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:47:59 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:00 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:01 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:02 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:03 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:04 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:05 WARNING Connection pool is full, discarding connection: api.wandb.ai. Connection pool size: 10
+2025-11-20 15:48:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 WARNING Connection pool is full, discarding connection: storage.googleapis.com. Connection pool size: 10
+2025-11-20 15:48:06 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:07 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:08 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:09 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:10 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:11 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:12 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:13 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:14 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:15 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0
+2025-11-20 15:48:16 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/val_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.1
+2025-11-20 15:48:17 INFO No path found after /root/STLesSeg-MSSEG2/output_dir_ucsf/segmast/fold_0/train_ft/events.out.tfevents.1763649836.aswathi-AS-5014A-TT.154127.0

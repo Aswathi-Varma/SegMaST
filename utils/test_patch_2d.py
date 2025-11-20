@@ -317,7 +317,7 @@ def var_all_case_mms(model, loader, num_classes, epoch, patch_size=(80, 80),
         # segform change
         prediction, prediction_diff, _, _ = test_single_case_mms(
             model, image_1, image_2, stride_xy, stride_xy, patch_size, 
-            num_classes=num_classes, batch_size=batch_size, separate_timepoints=False
+            num_classes=num_classes, batch_size=batch_size, separate_timepoints=True
         )
         
         # if i % 100 == 0:

@@ -685,15 +685,15 @@ class WeightCrop_mms(object):
         }
 
 
-class ToTensor_mms(object):
-    """Convert ndarrays in sample to Tensors."""
+# class ToTensor_mms(object):
+#     """Convert ndarrays in sample to Tensors."""
 
-    def __call__(self, sample):
-        image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
-        image_1 = image_1.reshape(1, image_1.shape[0], image_1.shape[1], image_1.shape[2]).astype(np.float32)
-        image_2 = image_2.reshape(1, image_2.shape[0], image_2.shape[1], image_2.shape[2]).astype(np.float32)
+#     def __call__(self, sample):
+#         image_1, image_2, label = sample['image_1'], sample['image_2'], sample['label']
+#         image_1 = image_1.reshape(1, image_1.shape[0], image_1.shape[1], image_1.shape[2]).astype(np.float32)
+#         image_2 = image_2.reshape(1, image_2.shape[0], image_2.shape[1], image_2.shape[2]).astype(np.float32)
 
-        return {'image_1': torch.from_numpy(image_1), 'image_2': torch.from_numpy(image_2), 'label': torch.from_numpy(label).long()}
+#         return {'image_1': torch.from_numpy(image_1), 'image_2': torch.from_numpy(image_2), 'label': torch.from_numpy(label).long()}
 
 class ApplyMonai_A:
     def __init__(self, mode: str):
@@ -1225,7 +1225,7 @@ class WeightCrop2D_mms(object):
             sample['image'], sample['label_1'], sample['label_2']
         )
         C, H, W = image.shape
-        assert C == 4, f"expected 4 channels, got {C}"
+        assert C % 2 == 0, f"expected even number of channels, got {C}"
         image_1, image_2 = np.split(image, 2, axis=0)
         out_h, out_w = self.output_size
 
@@ -1254,8 +1254,8 @@ class WeightCrop2D_mms(object):
             cy, cx = ys[idx], xs[idx]
 
             # jitter around half-size to avoid always perfectly centered crops
-            h_half = np.random.randint(-30, 30) + out_h // 2
-            w_half = np.random.randint(-30, 30) + out_w // 2
+            h_half = np.random.randint(-20, 20) + out_h // 2
+            w_half = np.random.randint(-20, 20) + out_w // 2
 
             miny = max(cy - h_half, 0)
             minx = max(cx - w_half, 0)
@@ -1274,8 +1274,8 @@ class WeightCrop2D_mms(object):
             cy, cx = ys[idx], xs[idx]
 
             # jitter around half-size to avoid always perfectly centered crops
-            h_half = np.random.randint(-30, 30) + out_h // 2
-            w_half = np.random.randint(-30, 30) + out_w // 2
+            h_half = np.random.randint(-20, 20) + out_h // 2
+            w_half = np.random.randint(-20, 20) + out_w // 2
 
             miny = max(cy - h_half, 0)
             minx = max(cx - w_half, 0)
