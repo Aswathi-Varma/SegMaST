@@ -33,7 +33,7 @@ import torchvision.transforms as T
 import utils.lr_decay as lrd
 from utils.test_patch_2d import test_single_case_all
 import pandas as pd
-sys.stdout = open("/root/STLesSeg-MSSEG2/output_dir_ucsf/output_segmast.log", "w")
+sys.stdout = open("/root/STLesSeg-MSSEG2/output_dir_ucsf/output_segmast-inf.log", "w")
 
 def normalize_slice(slice_np):
     min_val = slice_np.min()
@@ -212,7 +212,7 @@ def get_args_parser():
         help="path to dataset",
     )
     parser.add_argument("--datalist", default=None, type=list, help="datalist")
-    parser.add_argument("--preprocess", default=False, type=bool, help="preprocess")
+    parser.add_argument("--preprocess", default=True, type=bool, help="preprocess")
     parser.add_argument("--dim", default=2, type=int, help="dimension of the data")
     parser.add_argument(
         "--loss", default="tripleloss", type=str, help="resume from checkpoint"
@@ -520,7 +520,7 @@ def evaluate_test(data_loader, model, device, fold):
     header = "Test:"
 
     metric_fns = ["dice", "jc", "hd", "asd", "precision", "se", "sp", "F1"]
-    rot_res = [193, 193, 229]
+    rot_res = [240, 240, 240]  # UCSF test set fixed res
     K = len(metric_fns)
 
     # Totals for MAIN + DIFF (concat): [K(main) + K(diff)]
@@ -950,7 +950,7 @@ def main(args):
 
     # K-Fold Cross-Validation
     for fold in range(args.k_folds):
-        wandb.init(project="seg-ms", name=f"segmast_{fold}", group="ucsf", config=args, sync_tensorboard=True)
+        #wandb.init(project="seg-ms", name=f"segmast_{fold}", group="ucsf", config=args, sync_tensorboard=True)
         print(f"Starting fold {fold + 1}/{args.k_folds}")
 
         # Load train, val, and test indices for the current fold
