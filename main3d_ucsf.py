@@ -14,7 +14,7 @@ from timm.optim import optim_factory
 import argparse
 from torch.utils.tensorboard import SummaryWriter
 import wandb
-from dataset_mms.DatasetSeg3D import DatasetSeg
+from dataset_ucsf.DatasetSeg3D import DatasetSeg
 from utils.transforms import get_transforms_mms
 from torch.utils.data import DataLoader, Sampler
 import utils.misc as misc
@@ -35,7 +35,7 @@ from utils.metrics import calculate_metric_percase
 import pandas as pd
 from model.difference_weighting.longi_unet_difference_weighting import LongiUNetDiffWeighting
 from model.difference_weighting.longi_unet import LongiUNet
-sys.stdout = open("/root/STLesSeg-MSSEG2/output_dir_ucsf/dynunet.log", "w")
+sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_ucsf/swin.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -111,7 +111,7 @@ def get_args_parser():
 
     parser.add_argument(
         "--accum_iter",
-        default=1,
+        default=8,
         type=int,
         help="Accumulate gradient iterations (for increasing the effective batch size under memory constraints)",
     )
@@ -131,16 +131,16 @@ def get_args_parser():
         "--in_channels_old", default=2, type=int, help="Number of channels in the input"
     )
     parser.add_argument(
-        "--in_chans", default=4, type=int, help="Number of channels in the input"
+        "--in_chans", default=8, type=int, help="Number of channels in the input"
     )
     parser.add_argument(
         "--out_channels", default=2, type=int, help="Number of channels in the output"
     )
     parser.add_argument(
-        "--batch_size", default=4, type=int, help="Batch size for training"
+        "--batch_size", default=1, type=int, help="Batch size for training"
     )
     parser.add_argument(
-        "--patch_size", default=128, type=int, help="Patch size for aug"
+        "--patch_size", default=160, type=int, help="Patch size for aug"
     )
     parser.add_argument(
         "--blr",
@@ -165,7 +165,7 @@ def get_args_parser():
         help="lower lr bound for cyclic schedulers that hit 0",
     )
     parser.add_argument(
-        "--epochs", default=1000, type=int, help="Number of epochs to train"
+        "--epochs", default=350, type=int, help="Number of epochs to train"
     )
     parser.add_argument(
         "--warmup_epochs", default=40, type=int, help="Number of warmup epochs"
@@ -184,7 +184,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/root/STLesSeg-MSSEG2/mms/k_fold/indices_file",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/ucsf/k_fold/indices_file",
         type=str,
         help="path to indices",
     )
@@ -201,17 +201,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/root/STLesSeg-MSSEG2/output_dir_dyndynunet/checkpoints/",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_swinswin/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/root/STLesSeg-MSSEG2/output_dir_mms/dynunet",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_ucsf/swin",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/root/STLesSeg-MSSEG2/output_dir_mms/dynunet",
+        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_ucsf/swin",
         help="path where to save",
     )
     parser.add_argument(
@@ -237,13 +237,13 @@ def get_args_parser():
     )
     parser.add_argument(
         "--data_dir",
-        default="/root/UCSF_NEW/",
+        default="/vol/miltank/users/aswa/UCSF-ALPTDG/",
         type=str,
         help="path to dataset",
     )
     parser.add_argument("--k_folds", default=5, type=int, help="number of folds for cross-validation")
     parser.add_argument("--datalist", default=None, type=list, help="datalist")
-    parser.add_argument("--preprocess", default=True, type=bool, help="preprocess")
+    parser.add_argument("--preprocess", default=False, type=bool, help="preprocess")
     parser.add_argument("--dim", default=2, type=int, help="dimension of the data")
     parser.add_argument(
         "--loss", default="tripleloss", type=str, help="resume from checkpoint"
@@ -262,103 +262,98 @@ def get_args_parser():
 class CustomBatchSampler(Sampler):
     def __init__(self, dataset, phase, batch_size):
         """
-        Custom Batch Sampler to ensure EVERY batch has at least 1 non-zero case.
-        Surplus non-zero samples are distributed across batches.
-        Only enforces constraint during training; val/test use normal sampling.
-        
+        Custom Batch Sampler to:
+        - Try to ensure each batch has at least 1 non-zero case (when possible)
+        - BUT if we run out of non-zero samples, still keep the (all-zero) batch
+        - Do NOT drop leftover samples (keep smaller last batch)
+
         Args:
-            dataset: Dataset with non_zero_paths and zero_paths attributes
+            dataset: Dataset with nonzero_paths and zero_paths attributes
             phase: 'train', 'val', or 'test'
             batch_size: Number of samples per batch (e.g., 4)
         """
-        # Convert to list of indices
+        # Indices within each group
         self.non_zero_indices = list(range(len(dataset.nonzero_paths)))
         self.zero_indices = list(range(len(dataset.zero_paths)))
-        
-        # Store the actual paths for reference
+
         self.non_zero_paths = dataset.nonzero_paths
         self.zero_paths = dataset.zero_paths
-        
+
         self.batch_size = batch_size
         self.phase = phase
 
         self.batches = []
 
     def shuffle_batches(self):
-        """Create batches ensuring EVERY batch has at least 1 non-zero."""
-        
-        # TRAINING: Guarantee 1 non-zero per batch, distribute surplus
         if self.phase == "train":
+            # Shuffle each group
             np.random.shuffle(self.non_zero_indices)
             np.random.shuffle(self.zero_indices)
 
-            # Calculate number of batches based on available samples
-            total_samples = len(self.non_zero_indices) + len(self.zero_indices)
-            num_batches = total_samples // self.batch_size
-            
-            # Each batch gets exactly 1 non-zero to start
-            num_non_zero = len(self.non_zero_indices)
-            
-            if num_non_zero < num_batches:
-                # Not enough non-zero samples to give each batch 1
-                # Only create as many batches as we have non-zero samples
-                num_batches = num_non_zero
-                print(f"Warning: Only {num_non_zero} non-zero samples for {num_batches} batches")
-            
-            # Calculate surplus non-zero samples
-            surplus_non_zero = num_non_zero - num_batches
-            
+            # Convert to global indices in the combined dataset
+            non_zero_global = self.non_zero_indices                       # 0 .. len(non_zero)-1
+            zero_global = [len(self.non_zero_paths) + i for i in self.zero_indices]
+
+            n_nz = len(non_zero_global)
+            n_z = len(zero_global)
+            total_samples = n_nz + n_z
+
+            if total_samples == 0:
+                self.batches = []
+                return
+
+            # Use ceil so we don't drop the tail
+            num_batches = math.ceil(total_samples / self.batch_size)
+
             self.batches = []
-            non_zero_idx = 0
-            zero_idx = 0
-            
-            for batch_num in range(num_batches):
+            nz_idx = 0
+            z_idx = 0
+
+            for _ in range(num_batches):
                 batch = []
-                
-                # Step 1: Add exactly 1 non-zero to this batch (guaranteed)
-                if non_zero_idx < len(self.non_zero_indices):
-                    global_idx = self.non_zero_indices[non_zero_idx]
-                    batch.append(global_idx)
-                    non_zero_idx += 1
-                
-                # Step 2: Add surplus non-zero samples (distribute evenly)
-                extra_non_zero_for_batch = 0
-                if surplus_non_zero > 0 and batch_num < surplus_non_zero:
-                    # Distribute surplus to first N batches
-                    if non_zero_idx < len(self.non_zero_indices):
-                        global_idx = self.non_zero_indices[non_zero_idx]
-                        batch.append(global_idx)
-                        non_zero_idx += 1
-                        extra_non_zero_for_batch = 1
-                
-                # Step 3: Fill remaining slots with zero samples
+
+                # 1) Try to add ONE non-zero if we still have any left
+                if nz_idx < n_nz:
+                    batch.append(non_zero_global[nz_idx])
+                    nz_idx += 1
+
+                # 2) Fill remaining slots from zeros first, then from leftover non-zeros
                 remaining_slots = self.batch_size - len(batch)
+
                 for _ in range(remaining_slots):
-                    if zero_idx < len(self.zero_indices):
-                        global_idx = len(self.non_zero_paths) + self.zero_indices[zero_idx]
-                        batch.append(global_idx)
-                        zero_idx += 1
-                
-                # Shuffle within the batch
-                np.random.shuffle(batch)
-                
-                # Only add if batch is complete
-                if len(batch) == self.batch_size:
+                    if z_idx < n_z:
+                        batch.append(zero_global[z_idx])
+                        z_idx += 1
+                    elif nz_idx < n_nz:
+                        # if zeros are exhausted, fill with extra non-zeros
+                        batch.append(non_zero_global[nz_idx])
+                        nz_idx += 1
+                    else:
+                        # no samples left at all
+                        break
+
+                # shuffle within the batch
+                if len(batch) > 1:
+                    np.random.shuffle(batch)
+
+                # Keep the batch even if it's smaller than batch_size
+                if len(batch) > 0:
                     self.batches.append(batch)
 
-            # Shuffle the batches themselves
+            # Shuffle batch order
             np.random.shuffle(self.batches)
-            
-            print(f"Created {len(self.batches)} batches, each guaranteed to have ≥1 non-zero sample")
+            print(f"Created {len(self.batches)} batches (train); "
+                  f"non-zero used: {nz_idx}/{n_nz}, zero used: {z_idx}/{n_z}")
 
-        # VALIDATION/TEST: Normal sequential batching
         else:
+            # VAL / TEST: normal sequential batching over all indices,
+            # but **keep** last smaller batch instead of dropping it.
             all_indices = list(range(len(self.non_zero_paths) + len(self.zero_paths)))
             self.batches = []
 
             for i in range(0, len(all_indices), self.batch_size):
                 batch = all_indices[i:i + self.batch_size]
-                if len(batch) == self.batch_size:
+                if len(batch) > 0:
                     self.batches.append(batch)
 
     def __iter__(self):
@@ -496,21 +491,21 @@ def train_one_epoch(
             log_writer.add_scalar("loss", loss_value_reduce, epoch_1000x)
             log_writer.add_scalar("lr", max_lr, epoch_1000x)
 
-        # Convert to binary masks for logging
-        label = torch.argmax(targets, dim=1)
-        pred = torch.argmax(outputs, dim=1)
-        label_diff = torch.argmax(targets_diff, dim=1)
-        pred_diff = torch.argmax(outputs_diff, dim=1)
-        image_1, image_2 = samples[:,0], samples[:,2]
+        # # Convert to binary masks for logging
+        # label = torch.argmax(targets, dim=1)
+        # pred = torch.argmax(outputs, dim=1)
+        # label_diff = torch.argmax(targets_diff, dim=1)
+        # pred_diff = torch.argmax(outputs_diff, dim=1)
+        # image_1, image_2 = samples[:,0], samples[:,2]
         
-        sample_dict = {
-            'image_1': image_1,
-            'image_2': image_2,
-            'label': label,
-            'pred': pred,
-            'label_diff': label_diff,
-            'pred_diff': pred_diff,
-        }
+        # sample_dict = {
+        #     'image_1': image_1,
+        #     'image_2': image_2,
+        #     'label': label,
+        #     'pred': pred,
+        #     'label_diff': label_diff,
+        #     'pred_diff': pred_diff,
+        # }
         
         # if (data_iter_step + 1) % (4 * accum_iter) == 0:
         #     log_predictions_to_wandb(
@@ -852,14 +847,19 @@ def set_seed(seed: int = 42) -> None:
     os.environ["PYTHONHASHSEED"] = str(seed)
     print(f"Random seed set as {seed}")
 
-
 def load_split_indices(k, indices_path):
     """
     Load train, val, and test indices for fold k from split files.
     """
+    #dataset_whole = np.load(os.path.join(indices_path, "dataset_whole.npy"))
     train_set = pickle.load(open(os.path.join(indices_path, f"train_{k}"), "rb"))
     test_set = pickle.load(open(os.path.join(indices_path, f"test_{k}"), "rb"))
     val_set = pickle.load(open(os.path.join(indices_path, f"val_{k}"), "rb"))
+    
+    print(f"Loaded split indices for fold {k}:")
+    print(f"Train set size: {len(train_set)}")
+    print(f"Validation set size: {len(val_set)}")
+    print(f"Test set size: {len(test_set)}")
 
     return train_set, val_set, test_set
 
@@ -877,7 +877,7 @@ def main(args):
 
     # K-Fold Cross-Validation
     for fold in range(args.k_folds):
-        #wandb.init(project="seg-ms", name=f"dynunet_{fold}", group="tum", config=args, sync_tensorboard=True)
+        wandb.init(project="seg-ms", name=f"swin_{fold}", group="ucsf", config=args, sync_tensorboard=False)
         print(f"Starting fold {fold + 1}/{args.k_folds}")
 
         # Load train, val, and test indices for the current fold
@@ -936,85 +936,85 @@ def main(args):
             pin_memory=args.pin_mem,
         )
 
-        # # Load model and pretrained weights
-        # model_ = get_network_new(args).to(device)
-        # model_without_ddp = model_
-        # num_params = sum(p.numel() for p in model_.parameters()) / 10**6
-        # print(f"Model size: {num_params:.2f}M")
+        # Load model and pretrained weights
+        model_ = get_network_new(args).to(device)
+        model_without_ddp = model_
+        num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+        print(f"Model size: {num_params:.2f}M")
         
-        # eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
+        eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-        # if args.lr is None:  # only base_lr is specified
-        #         args.lr = args.blr * eff_batch_size / 256
+        if args.lr is None:  # only base_lr is specified
+                args.lr = args.blr * eff_batch_size / 256
 
-        # print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
-        # print("actual lr: %.2e" % args.lr)
+        print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+        print("actual lr: %.2e" % args.lr)
 
-        # param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
-        # optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
-        # loss_scaler = NativeScaler()
+        param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+        optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+        loss_scaler = NativeScaler()
 
-        # criterion = CustomDiceFocalLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
+        criterion = CustomDiceFocalLoss3D(include_background=False, softmax=True, reduction="none", device=device).to(device)
 
-        # loss_scaler = NativeScaler()
+        loss_scaler = NativeScaler()
 
-        # log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
-        # log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+        log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+        log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
 
-        # print(f"Training for {args.epochs} epochs")
-        # start_time = time.time()
-        # max_dice, dice, dice_diff = 0.0, 0.0, 0.0
+        print(f"Training for {args.epochs} epochs")
+        start_time = time.time()
+        max_dice, dice, dice_diff = 0.0, 0.0, 0.0
 
-        # for epoch in range(args.epochs):
-        #     train_stats = train_one_epoch(
-        #         model_,
-        #         criterion,
-        #         train_dataloader,
-        #         optimizer,
-        #         device,
-        #         epoch,
-        #         loss_scaler,
-        #         args.clip_grad,
-        #         log_writer=log_writer_train,
-        #         args=args,
-        #         mix_up_fn=None,
-        #     )
+        for epoch in range(args.epochs):
+            train_stats = train_one_epoch(
+                model_,
+                criterion,
+                train_dataloader,
+                optimizer,
+                device,
+                epoch,
+                loss_scaler,
+                args.clip_grad,
+                log_writer=log_writer_train,
+                args=args,
+                mix_up_fn=None,
+            )
 
             
-        #     if epoch % 5 == 0 or epoch == args.epochs - 1:
-        #         model_.eval()
-        #         dice, dice_diff = test_patch.var_all_case_mms(model_, loader=val_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
+            if epoch % 10 == 0 or epoch == args.epochs - 1:
+                model_.eval()
+                dice, dice_diff = test_patch.var_all_case_mms(model_, loader=val_dataloader, num_classes=args.nb_classes, patch_size=patch_size, stride_xy=20, stride_z=20, device=device)
 
-        #         print(f"Dice - Val: {dice:.6f}, Dice Diff - Val: {dice_diff:.6f}")
-        #         sys.stdout.flush()
+                print(f"Dice - Val: {dice:.6f}, Dice Diff - Val: {dice_diff:.6f}")
+                sys.stdout.flush()
 
-        #     max_dice = select_best_model(
-        #         args=args,
-        #         epoch=epoch,
-        #         loss_scaler=loss_scaler,
-        #         max_val=max_dice,
-        #         model=model_,
-        #         optimizer=optimizer,
-        #         cur_val=dice_diff,
-        #         model_name=f"fold_{fold}_best_dice_model",
-        #         output_dir=output_dir,
-        #     )
+            max_dice = select_best_model(
+                args=args,
+                epoch=epoch,
+                loss_scaler=loss_scaler,
+                max_val=max_dice,
+                model=model_,
+                optimizer=optimizer,
+                cur_val=dice_diff,
+                model_name=f"fold_{fold}_best_dice_model",
+                output_dir=output_dir,
+            )
 
-        #     log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
-        #     log_writer_train.add_scalar("ft/val_dice", dice, epoch)
-        #     log_writer_train.add_scalar("ft/val_dice_diff", dice_diff, epoch)
-        #     if misc.is_main_process():
-        #         log_writer_train.flush()
-        #         log_stats = {
-        #             **{f"train_{k}": v for k, v in train_stats.items()},
-        #             "epoch": epoch,
-        #         }
-        #         with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
-        #             f.write(json.dumps(log_stats) + "\n")
+            log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+            log_writer_train.add_scalar("ft/val_dice", dice, epoch)
+            log_writer_train.add_scalar("ft/val_dice_diff", dice_diff, epoch)
+            if misc.is_main_process():
+                log_writer_train.flush()
+                log_stats = {
+                    **{f"train_{k}": v for k, v in train_stats.items()},
+                    "epoch": epoch,
+                }
+                with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+                    f.write(json.dumps(log_stats) + "\n")
 
-        # total_time = time.time() - start_time
-        # total_time_str = str(datetime.timedelta(seconds=int(total_time)))
-        # print(f"Training time for fold {fold + 1}: {total_time_str}")
+        total_time = time.time() - start_time
+        total_time_str = str(datetime.timedelta(seconds=int(total_time)))
+        print(f"Training time for fold {fold + 1}: {total_time_str}")
 
         # Evaluate the best model for this fold on the test set
         output_dir = os.path.join(args.output_dir, "checkpoints")
@@ -1107,6 +1107,6 @@ if __name__ == "__main__":
     set_seed(args.seed)
     # os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     # torch.use_deterministic_algorithms(True)
-    # wandb.init(project="test", name="swin", group="msseg2", config=args)
+    # wandb.init(project="test", name="swinunet", group="msseg2", config=args)
     main(args)
     # wandb.finish()

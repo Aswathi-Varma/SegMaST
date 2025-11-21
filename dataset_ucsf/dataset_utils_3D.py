@@ -65,32 +65,66 @@ def load_preprocessed_files(root_dir, datalist, evaluate, base_path='data'):
     return empty_slices, non_positive_slices
 
 def retrieve_data_dir_paths_3D(data_dir, datalist, phase, preprocess, mode, view=None):
-
+    all_zero_list, nonzero_list = [], []
     if preprocess:
         print('Preprocessing files...')
-        preprocess_files_3D(data_dir, datalist, phase)
+        all_zero_list, nonzero_list = preprocess_files_3D(data_dir, datalist, phase)
         print('Files preprocessed.')
+        
+        # save all_zero_list and nonzero_list
+        if phase in ['train', 'val']:
+            with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'wb') as f:
+                pickle.dump(all_zero_list, f)
+            with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'wb') as f:
+                pickle.dump(nonzero_list, f)
+    
+    # load all_zero_list and nonzero_list
+    if phase in ['train', 'val']:
+        with open(os.path.join(data_dir, f'all_zero_list_{phase}.pckl'), 'rb') as f:
+            all_zero_list = pickle.load(f)
+        with open(os.path.join(data_dir, f'nonzero_list_{phase}.pckl'), 'rb') as f:
+            nonzero_list = pickle.load(f)
 
-    if mode.value == 'longitudinal':
-        data_dir_paths = retrieve_paths_longitudinal3D(get_patient_paths3D(data_dir, datalist)).items()
-    else:
-        data_dir_paths = retrieve_paths_static3D(get_patient_paths3D(data_dir, datalist)).items()
+    data_dir_paths = retrieve_paths_longitudinal3D(
+        get_patient_paths3D(data_dir, datalist)
+    ).items()
+   
     data_dir_paths = OrderedDict(sorted(data_dir_paths))
     _data_dir_paths = []
+    _data_dir_zero_paths = []
+    _data_dir_nonzero_paths = []
+    all_zero_patients = {}
+    nonzero_patients = {}
+
+    for key, value in data_dir_paths.items():
+        if any(patient in value[1] for patient in all_zero_list):
+            all_zero_patients[key] = value
+        elif any(patient in value[1] for patient in nonzero_list):
+            nonzero_patients[key] = value
+
     patient_keys = [key for key in data_dir_paths.keys()]
-
-    if mode.value == 'static':
-        for patient in patient_keys:
-                _data_dir_paths += data_dir_paths[patient]
-
-        if view:
-            _data_dir_paths = list(filter(lambda path: int(path.split(os.sep)[-2]) == view.value, _data_dir_paths))
+    all_zero_patient_keys = [key for key in all_zero_patients.keys()]
+    nonzero_patient_keys = [key for key in nonzero_patients.keys()]
 
     if mode.value == 'longitudinal':
-        for patient in patient_keys:
+        # ---- THIS PART CHANGED ----
+        if phase == 'val':
+            # for validation: keep ONLY non-zero patients
+            target_keys = nonzero_patient_keys
+        else:
+            # for train/test: keep all as before
+            target_keys = patient_keys
+
+        for patient in target_keys:
             _data_dir_paths.append(tuple(data_dir_paths[patient]))
 
-    return _data_dir_paths
+        for patient in all_zero_patient_keys:
+            _data_dir_zero_paths.append(all_zero_patients[patient])
+        for patient in nonzero_patient_keys:
+            _data_dir_nonzero_paths.append(nonzero_patients[patient])
+
+    return _data_dir_paths, _data_dir_zero_paths, _data_dir_nonzero_paths
+
 
 def create_folders(data, label, timestep_path, modality=None):
 
@@ -124,34 +158,9 @@ def postprocessing(mask_np, min_volume=27):
 
     return mask_np
 
-# def preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
-#     patients = datalist
-#     for patient in patients:
-#         print(f'Processing patient {patient}')
-#         patient_path = os.path.join(root_dir, str(patient))
-#         timepoints = ['time1', 'time2']
-
-#         # Define label paths
-#         label_path_1 = f'{patient_path}/{patient}_{timepoints[0]}_seg.nii.gz'
-#         label_path_2 = f'{patient_path}/{patient}_{timepoints[1]}_seg.nii.gz'
-
-#         # Load and transform labels
-#         transformed_labels1 = pad_to_largest_dimension(label_path_1, label=True)
-#         transformed_labels2 = pad_to_largest_dimension(label_path_2, label=True)
-
-#         # Compute absolute difference
-#         abs_difference_mask = np.abs(transformed_labels2 - transformed_labels1)
-
-#         # Remove small components based on volume
-#         cleaned_mask = postprocessing(abs_difference_mask)
-
-#         # Save difference mask
-#         diff_nifti = nib.Nifti1Image(cleaned_mask, affine=np.eye(4))
-#         diff_save_path = os.path.join(patient_path, f'{patient}_difference_mask.nii.gz')
-#         nib.save(diff_nifti, diff_save_path)
-#         sys.stdout.flush()
-def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D_cross'):
+def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D'):
     patients = datalist
+    all_zero_patients, nonzero_patients = [], []
     for patient in patients:
         print(f'Processing patient {patient}')
         patient_path = os.path.join(root_dir, patient)
@@ -170,7 +179,6 @@ def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D_cross'):
                 normalized_data = (transformed_data - np.min(transformed_data)) / (np.max(transformed_data) - np.min(transformed_data))
 
                 data.append(normalized_data)
-
             # create folders and save images and labels
             create_folders(np.array(data), timestep_path = os.path.join(patient_path, base_path, str(timestep)), label = None)
             label_path = f'{patient_path}/{patient}_{timestep}_seg.nii.gz'
@@ -183,11 +191,18 @@ def  preprocess_files_3D(root_dir, datalist, phase, base_path='data3D_cross'):
 
             label_diff_path = f'{patient_path}/{patient}_flair_subtraction_seg.nii.gz'
             if os.path.exists(label_diff_path):
-                transformed_labels_diff = pad_to_largest_dimension(label_diff_path, label=True, diff=True)
+                transformed_labels_diff = pad_to_largest_dimension(label_diff_path, label=True)
             else:
                 transformed_labels_diff = np.zeros(transformed_labels.shape)
             # Save label
             np.save(os.path.join(patient_path, base_path, str(timestep), 'label_diff.npy'), np.array(transformed_labels_diff, dtype=np.float32))
+            # Check if label_diff is all zeros
+            if np.all(transformed_labels_diff == 0):
+                all_zero_patients.append(f'{patient}/{base_path}/{timestep}')
+            else:
+                nonzero_patients.append(f'{patient}/{base_path}/{timestep}')
+                
+    return all_zero_patients, nonzero_patients
 
 
 def get_padding(max_dim, dim):
@@ -206,30 +221,30 @@ def pad_to_largest_dimension(data_path, label = False, diff = False):
         else:
             data = (data == 2).astype(np.int32)  # Set 2s to 1, rest to 0
     
-    # Get the dimensions of the data
-    x_dim, y_dim, z_dim = data.shape
+    # # Get the dimensions of the data
+    # x_dim, y_dim, z_dim = data.shape
     
-    # Find the largest dimension
-    max_dim = 240
+    # # Find the largest dimension
+    # max_dim = 240
     
-    # Calculate the padding required for each axis to center the data
-    x_pad_before = (max_dim - x_dim) // 2
-    x_pad_after = max_dim - x_dim - x_pad_before
+    # # Calculate the padding required for each axis to center the data
+    # x_pad_before = (max_dim - x_dim) // 2
+    # x_pad_after = max_dim - x_dim - x_pad_before
     
-    y_pad_before = (max_dim - y_dim) // 2
-    y_pad_after = max_dim - y_dim - y_pad_before
+    # y_pad_before = (max_dim - y_dim) // 2
+    # y_pad_after = max_dim - y_dim - y_pad_before
     
-    z_pad_before = (max_dim - z_dim) // 2
-    z_pad_after = max_dim - z_dim - z_pad_before
+    # z_pad_before = (max_dim - z_dim) // 2
+    # z_pad_after = max_dim - z_dim - z_pad_before
     
-    # Pad the data to the largest dimension
-    padded_data = np.pad(data, 
-                         ((x_pad_before, x_pad_after), 
-                          (y_pad_before, y_pad_after), 
-                          (z_pad_before, z_pad_after)), 
-                         mode='constant', constant_values=0)
+    # # Pad the data to the largest dimension
+    # padded_data = np.pad(data, 
+    #                      ((x_pad_before, x_pad_after), 
+    #                       (y_pad_before, y_pad_after), 
+    #                       (z_pad_before, z_pad_after)), 
+    #                      mode='constant', constant_values=0)
     
-    return padded_data
+    return data
 
 def crop_to_smallest_dimension(data_path):
     # Load the NIfTI file

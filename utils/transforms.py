@@ -593,7 +593,7 @@ class WeightCrop_mms(object):
         )
 
         C, H, W, D = image.shape
-        assert C == 4, f"expected 4 channels, got {C}"
+        assert C % 2 == 0, f"Needs to be divisible by 2"
 
         # split 2 tp along channel axis
         image_1, image_2 = np.split(image, 2, axis=0)  # (2, H, W, D) each

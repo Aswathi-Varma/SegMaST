@@ -363,27 +363,41 @@ def test_single_case_all(model, image_1, image_2, stride_x, stride_y, patch_size
         score_map = score_map[:,wl_pad:wl_pad+w,hl_pad:hl_pad+h]
     return label_map, score_map
 
+
 def test_single_case_mms(
     model,
-    image_1,         # np.ndarray, shape (C, H, W, D)
-    image_2,         # np.ndarray, shape (C, H, W, D)
+    image_1,         # torch.Tensor or np.ndarray, shape (C, H, W, D) or (1, C, H, W, D)
+    image_2,         # torch.Tensor or np.ndarray, same shape as image_1
     stride_xy,
     stride_z,
     patch_size,      # (ph, pw, pd)
     num_classes=1,
     device="cuda",
-    sw_batch_size=8,  # NEW: Number of patches to process in parallel
+    sw_batch_size=1,  # Number of patches to process in parallel
 ):
     """
     BATCHED sliding-window inference for longitudinal case with channels.
-    
-    This version processes multiple patches simultaneously for 5-10x speedup.
-    
-    Args:
-        sw_batch_size: Number of patches to process in one forward pass (default: 8)
-                       Increase if you have GPU memory available (16, 32, 64)
+
+    - Accepts torch tensors (CPU or CUDA) or numpy arrays.
+    - Handles inputs of shape (C, H, W, D) or (1, C, H, W, D).
+    - Uses numpy for accumulation and padding, torch for model inference.
     """
+
+    # ---------------- NORMALIZE INPUT TYPE / SHAPE ----------------
+    # If torch tensor -> move to CPU, drop grad, convert to numpy
+    if torch.is_tensor(image_1):
+        image_1 = image_1.detach().cpu().numpy()
+    if torch.is_tensor(image_2):
+        image_2 = image_2.detach().cpu().numpy()
+
+    # If there is a batch dim: (1, C, H, W, D) -> (C, H, W, D)
+    if image_1.ndim == 5:
+        image_1 = image_1[0]
+    if image_2.ndim == 5:
+        image_2 = image_2[0]
+
     assert image_1.shape == image_2.shape, "image_1 and image_2 must have same shape"
+
     C, H, W, D = image_1.shape
 
     # Save original spatial size (before padding)
@@ -395,15 +409,15 @@ def test_single_case_mms(
     h_pad = max(0, ph - H)
     w_pad = max(0, pw - W)
     d_pad = max(0, pd - D)
-    
+
     if h_pad > 0 or w_pad > 0 or d_pad > 0:
         add_pad = True
         hl_pad, hr_pad = h_pad // 2, h_pad - h_pad // 2
         wl_pad, wr_pad = w_pad // 2, w_pad - w_pad // 2
         dl_pad, dr_pad = d_pad // 2, d_pad - d_pad // 2
-        
+
         pad_cfg = (
-            (0, 0),             # no pad on channels
+            (0, 0),             # channels (C)
             (hl_pad, hr_pad),   # H
             (wl_pad, wr_pad),   # W
             (dl_pad, dr_pad),   # D
@@ -419,7 +433,6 @@ def test_single_case_mms(
     sy = math.ceil((W_p - pw) / stride_xy) + 1
     sz = math.ceil((D_p - pd) / stride_z) + 1
 
-    # Pre-compute all patch coordinates
     patch_coords = []
     for x in range(sx):
         xs = min(stride_xy * x, H_p - ph)
@@ -428,76 +441,78 @@ def test_single_case_mms(
             for z in range(sz):
                 zs = min(stride_z * z, D_p - pd)
                 patch_coords.append((xs, ys, zs))
-    
+
     total_patches = len(patch_coords)
 
-    # Score maps
+    # ---------------- SCORE MAPS ----------------
+    # num_classes is usually 1 here (we store positive class prob only)
     score_map = np.zeros((num_classes, H_p, W_p, D_p), dtype=np.float32)
     cnt = np.zeros((H_p, W_p, D_p), dtype=np.float32)
+
     score_map_diff = np.zeros((num_classes, H_p, W_p, D_p), dtype=np.float32)
     cnt_diff = np.zeros((H_p, W_p, D_p), dtype=np.float32)
 
     # ---------------- BATCHED INFERENCE ----------------
     model.eval()
     with torch.no_grad():
-        # Process patches in batches
         for batch_start in range(0, total_patches, sw_batch_size):
             batch_end = min(batch_start + sw_batch_size, total_patches)
             batch_size = batch_end - batch_start
-            
-            # Collect patches for this batch
+
             patches_1 = []
             patches_2 = []
             coords_batch = []
-            
+
+            # Collect patches for this batch (still numpy here)
             for idx in range(batch_start, batch_end):
                 xs, ys, zs = patch_coords[idx]
-                
-                # Extract patches (keep on GPU)
+
                 patch_1 = image_1[:, xs:xs + ph, ys:ys + pw, zs:zs + pd]
                 patch_2 = image_2[:, xs:xs + ph, ys:ys + pw, zs:zs + pd]
-                
+
                 patches_1.append(patch_1)
                 patches_2.append(patch_2)
                 coords_batch.append((xs, ys, zs))
-            
-            # Stack into batch: (B, C, ph, pw, pd)
-            batch_1 = torch.stack(patches_1, dim=0)
-            batch_2 = torch.stack(patches_2, dim=0)
-            
+
+            # Stack into numpy arrays then convert to torch
+            # (B, C, ph, pw, pd)
+            batch_1 = torch.from_numpy(np.stack(patches_1, axis=0)).float()
+            batch_2 = torch.from_numpy(np.stack(patches_2, axis=0)).float()
+
             # Concatenate along channel dim: (B, 2C, ph, pw, pd)
             test_batch = torch.cat([batch_1, batch_2], dim=1)
             test_batch = test_batch.to(device=device, dtype=torch.float32)
-            
-            # Model forward (batched!)
-            y_batch, y_diff_batch = model(test_batch)  # (B, num_classes, ph, pw, pd)
+
+            # Model forward (batched)
+            y_batch, y_diff_batch = model(test_batch)  # (B, num_classes_model, ph, pw, pd)
             y_batch = F.softmax(y_batch, dim=1)
             y_diff_batch = F.softmax(y_diff_batch, dim=1)
-            
+
             # Take positive class (index 1)
-            y_pos_batch = y_batch[:, 1].cpu().numpy()  # (B, ph, pw, pd)
+            y_pos_batch = y_batch[:, 1].cpu().numpy()       # (B, ph, pw, pd)
             y_diff_pos_batch = y_diff_batch[:, 1].cpu().numpy()
-            
-            # Accumulate results for each patch in batch
+
+            # Accumulate into score maps
             for i in range(batch_size):
                 xs, ys, zs = coords_batch[i]
-                y_pos = y_pos_batch[i]
+                y_pos = y_pos_batch[i]         # (ph, pw, pd)
                 y_diff_pos = y_diff_pos_batch[i]
-                
+
+                # Broadcast over class dimension if num_classes == 1
                 score_map[:, xs:xs + ph, ys:ys + pw, zs:zs + pd] += y_pos
                 cnt[xs:xs + ph, ys:ys + pw, zs:zs + pd] += 1
-                
+
                 score_map_diff[:, xs:xs + ph, ys:ys + pw, zs:zs + pd] += y_diff_pos
                 cnt_diff[xs:xs + ph, ys:ys + pw, zs:zs + pd] += 1
 
     # ---------------- AVERAGE OVER OVERLAPS ----------------
     cnt[cnt == 0] = 1
     cnt_diff[cnt_diff == 0] = 1
-    
+
     score_map = score_map / cnt[None, ...]
     score_map_diff = score_map_diff / cnt_diff[None, ...]
-    
-    # Binary labels
+
+    # Binary labels from positive class (index 0 in score_map, since we only stored pos)
     label_map = (score_map[0] > 0.5).astype(np.uint8)
     label_map_diff = (score_map_diff[0] > 0.5).astype(np.uint8)
 
@@ -509,14 +524,15 @@ def test_single_case_mms(
         w_end = wl_pad + W0
         d_start = dl_pad
         d_end = dl_pad + D0
-        
+
         label_map = label_map[h_start:h_end, w_start:w_end, d_start:d_end]
         score_map = score_map[:, h_start:h_end, w_start:w_end, d_start:d_end]
-        
+
         label_map_diff = label_map_diff[h_start:h_end, w_start:w_end, d_start:d_end]
         score_map_diff = score_map_diff[:, h_start:h_end, w_start:w_end, d_start:d_end]
 
     return label_map, label_map_diff, score_map, score_map_diff
+
 
 
 def calculate_metric_percase(pred, gt):

@@ -11,3 +11,5 @@ swin/
 tmp/
 output_dir*/
 wandb/
+__pycache__/
+*.pyc

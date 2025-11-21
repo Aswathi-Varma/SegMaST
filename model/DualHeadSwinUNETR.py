@@ -24,7 +24,7 @@ class DualHeadSwinUNETR(nn.Module):
         """
         super().__init__()
 
-        feature_size = getattr(args, "feature_size", 24)
+        feature_size = getattr(args, "feature_size", 12)
         use_checkpoint = getattr(args, "use_checkpoint", True)
 
         # Shared backbone
