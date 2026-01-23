@@ -12,12 +12,7 @@ It jointly predicts:
 
 while explicitly addressing the real-world imbalance where **most follow-up scans show no progression**.
 
-**Paper (OpenReview PDF):**
-- https://openreview.net/pdf?id=aJU5lkPRao
-
 ---
-
-## What’s in the paper (quick summary)
 
 ### Key idea
 Longitudinal segmentation is often done by processing timepoints independently (or by simple concatenation), which can cause **longitudinal inconsistency** and poor sensitivity to subtle change. SegMaST instead models time explicitly and efficiently via **state-space (Mamba) blocks**.
