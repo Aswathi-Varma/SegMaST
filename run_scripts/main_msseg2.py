@@ -32,7 +32,7 @@ import torchvision.transforms as T
 import utils.lr_decay as lrd
 from utils.test_patch_2d import test_single_case_all
 import pandas as pd
-sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/output_segmast-inf2.log", "w")
+sys.stdout = open("SegMaST/output_dir/output_segmast-inf2.log", "w")
 
 def normalize_slice(slice_np):
     min_val = slice_np.min()
@@ -143,7 +143,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
+        default="SegMaST/msseg2/single_split/indices_file",
         type=str,
         help="path to indices",
     )
@@ -160,17 +160,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
+        default="SegMaST/output_dir_dynunet/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/segmast",
+        default="SegMaST/output_dir/segmast",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/segmast",
+        default="SegMaST/output_dir/segmast",
         help="path where to save",
     )
     parser.add_argument(

@@ -151,7 +151,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/mms/k_fold/indices_file",
+        default="SegMaST/mms/k_fold/indices_file",
         type=str,
         help="path to indices",
     )
@@ -168,17 +168,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dynunet/checkpoints/",
+        default="SegMaST/output_dir_dynunet/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segmast_jitt_128",
+        default="SegMaST/output_dir_mms/segmast_jitt_128",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/segmast_jitt_128",
+        default="SegMaST/output_dir_mms/segmast_jitt_128",
         help="path where to save",
     )
     parser.add_argument(

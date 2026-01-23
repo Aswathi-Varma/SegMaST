@@ -35,7 +35,7 @@ from utils.metrics import calculate_metric_percase
 import pandas as pd
 from model.difference_weighting.longi_unet_difference_weighting import LongiUNetDiffWeighting
 from model.difference_weighting.longi_unet import LongiUNet
-sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet-inf.log", "w")
+sys.stdout = open("/SegMaST/output_dir/longiunet-inf.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -153,7 +153,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/msseg2/single_split/indices_file",
+        default="/SegMaST/msseg2/single_split/indices_file",
         type=str,
         help="path to indices",
     )
@@ -170,17 +170,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_dyndw_8m/checkpoints/",
+        default="/SegMaST/output_dir_dyndw_8m/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet",
+        default="/SegMaST/output_dir/longiunet",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir/longiunet",
+        default="/SegMaST/output_dir/longiunet",
         help="path where to save",
     )
     parser.add_argument(

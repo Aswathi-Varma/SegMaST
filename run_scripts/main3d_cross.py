@@ -36,7 +36,7 @@ from utils.test_patch import test_single_case_cross
 from model.difference_weighting.longi_unet_difference_weighting import LongiUNetDiffWeighting
 from model.difference_weighting.longi_unet import LongiUNet
 
-sys.stdout = open("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/unet_cross.log", "w")
+sys.stdout = open("SegMaST/output_dir_mms/unet_cross.log", "w")
 
 
 def normalize_slice(slice_np):
@@ -167,7 +167,7 @@ def get_args_parser():
     )
     parser.add_argument(
         "--indices_path",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/mms/k_fold/indices_file",
+        default="SegMaST/mms/k_fold/indices_file",
         type=str,
         help="path to indices",
     )
@@ -184,17 +184,17 @@ def get_args_parser():
     parser.add_argument("--mask_mode", default="concatenate to image", help="mask mode")
     parser.add_argument(
         "--checkpoint_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/checkpoints/",
+        default="SegMaST/output_dir_mms/checkpoints/",
         help="path where to save",
     )
     parser.add_argument(
         "--output_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/unet_2",
+        default="SegMaST/output_dir_mms/unet_2",
         help="path where to save",
     )
     parser.add_argument(
         "--log_dir",
-        default="/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/unet_2",
+        default="SegMaST/output_dir_mms/unet_2",
         help="path where to save",
     )
     parser.add_argument(
@@ -848,97 +848,97 @@ def main(args):
             pin_memory=args.pin_mem,
         )
 
-        # model_ = get_network_new(args).to(device)
-        # model_without_ddp = model_
-        # num_params = sum(p.numel() for p in model_.parameters()) / 10**6
-        # print(f"Model size: {num_params:.2f}M")
+        model_ = get_network_new(args).to(device)
+        model_without_ddp = model_
+        num_params = sum(p.numel() for p in model_.parameters()) / 10**6
+        print(f"Model size: {num_params:.2f}M")
 
-        # eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
+        eff_batch_size = args.batch_size * args.accum_iter * misc.get_world_size()
 
-        # if args.lr is None:
-        #     args.lr = args.blr * eff_batch_size / 256
+        if args.lr is None:
+            args.lr = args.blr * eff_batch_size / 256
 
-        # print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
-        # print("actual lr: %.2e" % args.lr)
+        print("base lr: %.2e" % (args.lr * 256 / eff_batch_size))
+        print("actual lr: %.2e" % args.lr)
 
-        # param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
-        # optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
-        # loss_scaler = NativeScaler()
+        param_groups = optim_factory.add_weight_decay(model_without_ddp, args.weight_decay)
+        optimizer = torch.optim.AdamW(param_groups, lr=args.lr,)
+        loss_scaler = NativeScaler()
 
-        # criterion = DiceFocalLoss(
-        #     include_background=False, 
-        #     softmax=True, 
-        #     reduction="mean"
-        # ).to(device)
+        criterion = DiceFocalLoss(
+            include_background=False, 
+            softmax=True, 
+            reduction="mean"
+        ).to(device)
 
-        # log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
-        # log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
+        log_writer_train = SummaryWriter(log_dir=os.path.join(log_dir, "train_ft"))
+        log_writer_val = SummaryWriter(log_dir=os.path.join(log_dir, "val_ft"))
 
-        # print(f"Training for {args.epochs} epochs")
-        # start_time = time.time()
-        # max_dice, dice = 0, 0
+        print(f"Training for {args.epochs} epochs")
+        start_time = time.time()
+        max_dice, dice = 0, 0
 
-        # for epoch in range(args.epochs):
-        #     train_stats = train_one_epoch(
-        #         model_,
-        #         criterion,
-        #         train_dataloader,
-        #         optimizer,
-        #         device,
-        #         epoch,
-        #         loss_scaler,
-        #         args.clip_grad,
-        #         log_writer=log_writer_train,
-        #         args=args,
-        #         mix_up_fn=None,
-        #     )
+        for epoch in range(args.epochs):
+            train_stats = train_one_epoch(
+                model_,
+                criterion,
+                train_dataloader,
+                optimizer,
+                device,
+                epoch,
+                loss_scaler,
+                args.clip_grad,
+                log_writer=log_writer_train,
+                args=args,
+                mix_up_fn=None,
+            )
 
-        #     if epoch % 10 == 0 or epoch == args.epochs - 1:
-        #         model_.eval()
-        #         dice = test_patch.var_all_case_cross(
-        #             model_, 
-        #             loader=val_dataloader, 
-        #             num_classes=args.nb_classes, 
-        #             patch_size=patch_size, 
-        #             stride_xy=64, 
-        #             stride_z=64, 
-        #             device=device
-        #         )
+            if epoch % 10 == 0 or epoch == args.epochs - 1:
+                model_.eval()
+                dice = test_patch.var_all_case_cross(
+                    model_, 
+                    loader=val_dataloader, 
+                    num_classes=args.nb_classes, 
+                    patch_size=patch_size, 
+                    stride_xy=64, 
+                    stride_z=64, 
+                    device=device
+                )
 
-        #         print(f"Dice - Val: {dice:.6f}")
-        #         sys.stdout.flush()
+                print(f"Dice - Val: {dice:.6f}")
+                sys.stdout.flush()
 
-        #     max_dice = select_best_model(
-        #         args=args,
-        #         epoch=epoch,
-        #         loss_scaler=loss_scaler,
-        #         max_val=max_dice,
-        #         model=model_,
-        #         optimizer=optimizer,
-        #         cur_val=dice,
-        #         model_name=f"fold_{fold}_best_dice_model",
-        #         output_dir=output_dir,
-        #     )
+            max_dice = select_best_model(
+                args=args,
+                epoch=epoch,
+                loss_scaler=loss_scaler,
+                max_val=max_dice,
+                model=model_,
+                optimizer=optimizer,
+                cur_val=dice,
+                model_name=f"fold_{fold}_best_dice_model",
+                output_dir=output_dir,
+            )
 
-        #     log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
-        #     log_writer_train.add_scalar("ft/val_dice", dice, epoch)
+            log_writer_train.add_scalar("ft/train_loss", train_stats["loss"], epoch)
+            log_writer_train.add_scalar("ft/val_dice", dice, epoch)
             
-        #     if misc.is_main_process():
-        #         log_writer_train.flush()
+            if misc.is_main_process():
+                log_writer_train.flush()
             
-        #     log_stats = {
-        #         **{f"train_{k}": v for k, v in train_stats.items()},
-        #         "epoch": epoch,
-        #     }
-        #     with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
-        #         f.write(json.dumps(log_stats) + "\n")
+            log_stats = {
+                **{f"train_{k}": v for k, v in train_stats.items()},
+                "epoch": epoch,
+            }
+            with open(os.path.join(output_dir, "training_log.txt"), "a") as f:
+                f.write(json.dumps(log_stats) + "\n")
 
-        # total_time = time.time() - start_time
-        # total_time_str = str(datetime.timedelta(seconds=int(total_time)))
-        # print(f"Training time for fold {fold + 1}: {total_time_str}")
+        total_time = time.time() - start_time
+        total_time_str = str(datetime.timedelta(seconds=int(total_time)))
+        print(f"Training time for fold {fold + 1}: {total_time_str}")
 
-        checkpoint_dir_tp1 = os.path.join("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/unet_1/checkpoints")
-        checkpoint_dir_tp2 = os.path.join("/vol/miltank/users/aswa/segms/STLesSeg-MSSEG2/output_dir_mms/unet_2/checkpoints")
+        checkpoint_dir_tp1 = os.path.join("SegMaST/output_dir_mms/unet_1/checkpoints")
+        checkpoint_dir_tp2 = os.path.join("SegMaST/output_dir_mms/unet_2/checkpoints")
         
         # Load checkpoint 1 (for label1/baseline prediction)
         checkpoint_path_1 = os.path.join(
