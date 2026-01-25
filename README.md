@@ -1,9 +1,7 @@
 # SegMaST — Mamba-based Spatio-Temporal Modeling for Longitudinal Segmentation
 
-<p align="center">
-  <!-- Replace with your actual file path in the repo -->
-  <img src="assets/segmast_overview.png" alt="SegMaST overview" width="900"/>
-</p>
+![SegMaST Architecture](model/segmast_model.png)
+
 
 SegMaST is a **Mamba-based spatio-temporal** framework for **longitudinal medical image segmentation**.  
 It jointly predicts:
